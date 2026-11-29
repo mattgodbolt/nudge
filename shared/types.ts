@@ -151,6 +151,8 @@ export interface SuggestionDTO {
   turn?: 'me' | 'them' | 'nobody' | null;
   /** One short sentence about what happens next ("review the proposed fix and merge"); null when none. */
   nextStep?: string | null;
+  /** "Waiting on them", but nobody has said anything for this many months. */
+  quietMonths?: number;
 }
 export type InboxOrder = 'newest' | 'oldest' | 'arrived' | 'source';
 export interface InboxItem {

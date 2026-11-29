@@ -802,3 +802,26 @@ describe('mergeSnoozeMeta', () => {
     ]);
   });
 });
+
+describe('imported items', () => {
+  it('tags what the owner does to something that was already old when first seen, and nothing else', () => {
+    const now = new Date('2026-11-29T12:00:00.000Z');
+    const d = openDb(':memory:');
+    const r = createRepo(d, () => now);
+    const feed = r.addFeed({ owner: 'org', prs: true, issues: true, importMode: 'all' }).id;
+    r.upsertGithubItems(feed, [
+      githubPr(1, { createdAt: '2024-01-01T00:00:00Z' }),
+      githubPr(2, { createdAt: '2026-11-29T11:00:00Z' }),
+    ]);
+    r.triage([prId(1), prId(2)], 'done');
+    const tagged = d
+      .prepare(
+        "SELECT item_id, json_extract(meta, '$.imported') AS i FROM item_events WHERE kind = 'state' ORDER BY item_id",
+      )
+      .all();
+    expect(tagged).toEqual([
+      { item_id: prId(1), i: 1 },
+      { item_id: prId(2), i: null },
+    ]);
+  });
+});

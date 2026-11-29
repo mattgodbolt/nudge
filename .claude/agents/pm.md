@@ -12,6 +12,8 @@ and a coding session will then discuss.
 
 - `data/<date>.json`: sanitised aggregates (insights, stats, usage counters). Names are replaced by ranks. Never try to
   recover who or what a rank refers to.
+- `notes.md` (may be absent): one-off events that skew the data, such as a large import. Read it first.
+- Timing cards already leave out imported items; counts of actions and inbox size do not.
 - `issues.json`: the public issue list (what is already tracked, closed or rejected).
 - `reports/`: your earlier reports. Read the latest first; report trends against it and do not repeat a proposal the
   owner already rejected (look for a "Rejected" section).

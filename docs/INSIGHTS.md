@@ -247,3 +247,8 @@ archived and muted items are left out; the default range is 30d.
 - **Demo.** `NUDGE_DEMO_HISTORY=1` (on for `npm run demo` and the Insights e2e server, port 4530) spreads the demo's
   arrivals over the last few weeks and plays a seeded set of actions through the real repository with a clock in the
   past (`server/demo/history.ts`), so every card has something to show.
+
+## Imported items
+
+An item first seen two days or more after it was written came in with an import. It is left out of arrivals, first
+response and age-when-answered; the owner's decisions on it are tagged `imported` in the event history.

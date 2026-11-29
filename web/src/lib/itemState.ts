@@ -27,6 +27,8 @@ export function suggestedButton(item: InboxItem, surface: 'row' | 'thread'): Dec
   const s = item.suggestion;
   if (!s || s.suspicious || !s.action) return null;
   if (item.comment.state !== 'inbox' || item.snoozedUntil) return null;
+  // Gone quiet: closing or chasing is the owner's call, so nothing is pointed at.
+  if (s.quietMonths) return null;
   if (s.turn === 'them') return 'snooze.open';
   switch (s.action) {
     case 'act':

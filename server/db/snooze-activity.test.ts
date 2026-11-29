@@ -56,7 +56,8 @@ describe('snoozing with a bucket, until activity', () => {
   it('keeps a plain timed snooze exactly as before: no bucket, no flag, nothing extra on the event', () => {
     repo.snooze([prId(1)], later(DAY));
     expect(gh(1)).toMatchObject({ snoozeBucket: null, snoozeUntilActivity: false });
-    expect(Object.keys(events(prId(1))[0]!).sort()).toEqual(['actionId', 'source', 'to']);
+    // (`imported` because the fixture item is old when first seen.)
+    expect(Object.keys(events(prId(1))[0]!).sort()).toEqual(['actionId', 'imported', 'source', 'to']);
   });
 
   it('allows a bucket without waiting on activity (a timed snooze for a reason)', () => {

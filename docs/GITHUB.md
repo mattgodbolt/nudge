@@ -46,4 +46,5 @@ repositories, so you can triage them with the same keys (`e` done, `b` snooze, `
 - **Replying on GitHub:** when your comment is the newest on an inbox item, the item is cleared (not if you snoozed it
   or put it back yourself). With model features on, a comment like "I'll look later" keeps it. Someone else's answer
   brings it back.
-- **Gone quiet:** a "waiting on them" suggestion on a thread nobody has touched for three months becomes "skip".
+- **Gone quiet:** a "waiting on them" suggestion on a thread nobody has touched for three months reads "quiet N months,
+  close it?" instead of suggesting another snooze.

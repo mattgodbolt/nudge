@@ -638,7 +638,8 @@ function collectPerItem(ctx: Ctx): PerItem {
       continue;
     }
 
-    if (firstTouch && inRange(it.firstSeen) && !bulk.isBulk(firstTouch)) {
+    // Timings only mean something for what arrived live: an imported item's age on arrival is not the owner's doing.
+    if (firstTouch && it.live && inRange(it.firstSeen) && !bulk.isBulk(firstTouch)) {
       const dt = Math.max(0, firstTouch.t - it.firstSeen);
       (firstResp.get(it.provider) ?? firstResp.set(it.provider, []).get(it.provider)!).push(dt);
       firstRespHour[clock.hour(it.firstSeen)]!.push(dt);
@@ -674,9 +675,11 @@ function collectPerItem(ctx: Ctx): PerItem {
         bySize.set(band, b);
         if (atAct === null) sizeApprox++;
         const age = Math.max(0, e.t - it.firstSeen);
-        if (res === 'reply') ages.replied.push(age);
-        else if (res === 'done') ages.done.push(age);
-        else if (res === 'dismiss') ages.dismissed.push(age);
+        if (it.live) {
+          if (res === 'reply') ages.replied.push(age);
+          else if (res === 'done') ages.done.push(age);
+          else if (res === 'dismiss') ages.dismissed.push(age);
+        }
       }
     }
     // Polyglot days: every reply of the owner's, not just the first resolution.

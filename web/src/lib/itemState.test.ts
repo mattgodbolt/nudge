@@ -34,6 +34,9 @@ describe('suggestedButton', () => {
     expect(suggestedButton(item({ action: 'reply' }, { provider: 'youtube' }), 'thread')).toBe('reply.open');
     expect(suggestedButton(item({ action: 'reply' }, { provider: 'youtube' }), 'row')).toBe('triage.replied');
   });
+  it('points at nothing once a wait has gone quiet', () => {
+    expect(suggestedButton(item({ turn: 'them', quietMonths: 9 }), 'row')).toBeNull();
+  });
   it('points at Snooze when the model says it is waiting on them', () => {
     expect(suggestedButton(item({ action: 'reply', turn: 'them' }), 'thread')).toBe('snooze.open');
     expect(suggestedButton(item({ action: 'skip', turn: 'them' }), 'row')).toBe('snooze.open');

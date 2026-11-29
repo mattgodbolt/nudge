@@ -126,6 +126,8 @@ export interface Events {
 }
 
 const SUGGESTION_KINDS: ReadonlySet<EventKind> = new Set(['state', 'snooze', 'reply', 'decision']);
+/** First seen this long after it was written: it came in with an import, not as news. As LIVE_LAG_MS in insights. */
+const IMPORTED_LAG_MS = 48 * 3_600_000;
 const THREAD_SIZE_KINDS: ReadonlySet<EventKind> = new Set(['state', 'reply']);
 
 export function createEvents(db: Db): Events {
@@ -133,6 +135,7 @@ export function createEvents(db: Db): Events {
   let insert: Statement | undefined;
   let currentSuggestion: Statement | null | undefined;
   let threadSizeStmt: Statement | null | undefined;
+  let arrivalStmt: ReturnType<Db['prepare']> | null | undefined;
 
   /** The suggestion in force for the item, as meta keys; nothing when there is none (or the table is not there yet). */
   function suggestionMeta(itemId: string): Record<string, unknown> {
@@ -201,6 +204,22 @@ export function createEvents(db: Db): Events {
     return {};
   }
 
+  /**
+   * Marks what the owner did to something that came in with an import (catching up on a backlog), so it can be told
+   * apart from how they treat news. Kept on the event because history outlives the item.
+   */
+  function importedMeta(itemId: string): Record<string, unknown> {
+    if (arrivalStmt === undefined) {
+      try {
+        arrivalStmt = db.prepare('SELECT occurred_at, first_seen_at FROM items WHERE id = ?');
+      } catch {
+        arrivalStmt = null; // a database from before the items table
+      }
+    }
+    const r = arrivalStmt?.get(itemId) as { occurred_at: string; first_seen_at: string } | undefined;
+    return r && Date.parse(r.first_seen_at) - Date.parse(r.occurred_at) >= IMPORTED_LAG_MS ? { imported: true } : {};
+  }
+
   function record(e: NewItemEvent): void {
     insert ??= db.prepare(
       'INSERT INTO item_events (item_id, at, kind, from_value, to_value, source, meta) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -208,6 +227,7 @@ export function createEvents(db: Db): Events {
     const mine = e.source === 'user';
     const extra = {
       ...(mine && SUGGESTION_KINDS.has(e.kind) && !(e.meta && 'suggested' in e.meta) ? suggestionMeta(e.itemId) : {}),
+      ...(mine && SUGGESTION_KINDS.has(e.kind) ? importedMeta(e.itemId) : {}),
       ...(mine && THREAD_SIZE_KINDS.has(e.kind) && !(e.meta && 'threadSize' in e.meta) ? threadSizeMeta(e.itemId) : {}),
     };
     const meta = Object.keys(extra).length > 0 ? { ...e.meta, ...extra } : e.meta;

@@ -57,20 +57,10 @@ export function suggestionDto(r: {
 }): SuggestionDTO {
   if (r.injection) return { action: null, reason: '', confidence: 'low', suspicious: true };
   const turn = r.turn === 'me' || r.turn === 'them' || r.turn === 'nobody' ? r.turn : null;
-  // The model is never told how old a thread is. Waiting on someone who has said nothing for months is not waiting,
-  // and suggesting a snooze would only bring it round again.
+  // The model is never told how old a thread is. Waiting on someone who has said nothing for months is not waiting:
+  // say how long it has been, for the owner to close it or chase it. Never turned into "skip": they want to see these.
   const quietMs = r.lastMoved && r.now ? Date.parse(r.now) - Date.parse(r.lastMoved) : 0;
-  if (turn === 'them' && quietMs >= STALE_WAIT_MS) {
-    const months = Math.floor(quietMs / MONTH_MS);
-    return {
-      action: 'skip',
-      reason: `quiet for ${months} months`,
-      confidence: r.confidence,
-      suspicious: false,
-      turn: 'nobody',
-      nextStep: null,
-    };
-  }
+  const quiet = turn === 'them' && quietMs >= STALE_WAIT_MS;
   return {
     action: ACTION_OF[r.verdict],
     reason: r.reason,
@@ -78,6 +68,7 @@ export function suggestionDto(r: {
     suspicious: false,
     turn,
     nextStep: r.nextStep || null,
+    ...(quiet ? { quietMonths: Math.floor(quietMs / MONTH_MS) } : {}),
   };
 }
 

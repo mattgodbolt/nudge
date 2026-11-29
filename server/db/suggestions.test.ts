@@ -131,6 +131,7 @@ describe('recording the suggestion with what the owner did', () => {
     const r = repo.snooze([prId(2)], new Date(Date.now() + 3_600_000).toISOString());
     expect(metaOf(prId(2), 'snooze')).toEqual({
       actionId: r.actionId,
+      imported: true,
       suggested: 'act',
       suggestedConfidence: 'medium',
       suggestedCategory: 'question',
@@ -418,15 +419,11 @@ describe('waiting on someone who has gone quiet', () => {
     });
 
   it('is still waiting within three months', () => {
-    expect(waiting('2026-10-01T00:00:00.000Z')).toMatchObject({ turn: 'them', action: 'reply' });
-    expect(waiting(null)).toMatchObject({ turn: 'them' });
+    expect(waiting('2026-10-01T00:00:00.000Z')).not.toHaveProperty('quietMonths');
+    expect(waiting(null)).not.toHaveProperty('quietMonths');
   });
 
-  it('suggests letting it go after that, saying how long it has been', () => {
-    expect(waiting('2026-02-08T00:00:00.000Z')).toMatchObject({
-      turn: 'nobody',
-      action: 'skip',
-      reason: 'quiet for 9 months',
-    });
+  it('says how long it has been after that, without changing what the model said', () => {
+    expect(waiting('2026-02-08T00:00:00.000Z')).toMatchObject({ turn: 'them', action: 'reply', quietMonths: 9 });
   });
 });

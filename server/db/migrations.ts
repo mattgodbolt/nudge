@@ -468,4 +468,12 @@ UPDATE suggestions SET thread = (
   /* 019 feeds.swept_at: when a GitHub feed was last re-read over the past week */ `
 ALTER TABLE feeds ADD COLUMN swept_at TEXT;
 `,
+  /* 020 tag the decisions already made on imported items */ `
+-- Events now say when the owner acted on something that came in with an import (first seen two days or more after it
+-- was written). The same is added to what is already recorded. Only meta changes; malformed JSON is left alone.
+UPDATE item_events SET meta = json_set(COALESCE(meta, '{}'), '$.imported', json('true'))
+ WHERE source = 'user' AND kind IN ('state', 'snooze', 'reply', 'decision')
+   AND CASE WHEN meta IS NULL THEN 1 WHEN json_valid(meta) THEN json_type(meta) = 'object' ELSE 0 END
+   AND item_id IN (SELECT id FROM items WHERE julianday(first_seen_at) - julianday(occurred_at) >= 2);
+`,
 ];

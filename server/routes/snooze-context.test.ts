@@ -83,12 +83,13 @@ describe('snooze context for GitHub items', () => {
     const res = await snooze([id(1)]);
     expect(res.statusCode).toBe(200);
     expect(res.json().changes).toHaveLength(1);
-    expect(metaOf(id(1))).toEqual({ actionId: res.json().actionId }); // lookup still pending
+    expect(metaOf(id(1))).toEqual({ actionId: res.json().actionId, imported: true }); // lookup still pending
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     release('Me');
     await vi.waitFor(() => expect(metaOf(id(1)).lastCommenter).toBe('Me'));
     expect(metaOf(id(1))).toMatchObject({
       actionId: res.json().actionId,
+      imported: true,
       lastCommenterIsMe: true,
       comments: 2,
       ageDays: 3,
@@ -119,7 +120,7 @@ describe('snooze context for GitHub items', () => {
     const res = await snooze([id(1)]);
     expect(res.statusCode).toBe(200);
     await new Promise((r) => setTimeout(r, 20));
-    expect(metaOf(id(1))).toEqual({ actionId: res.json().actionId });
+    expect(metaOf(id(1))).toEqual({ actionId: res.json().actionId, imported: true });
   });
 
   it('does nothing on unsnooze or for other providers', async () => {
