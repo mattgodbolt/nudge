@@ -14,7 +14,7 @@ export function softReason(reason: string): string {
  * "your turn" needs a next step to say something; "waiting on them" stands alone.
  */
 function turnLead(s: SuggestionDTO): string {
-  if (s.quietMonths) return `quiet ${s.quietMonths} months · close it?`;
+  if (s.quietMonths) return `quiet ${s.quietMonths} months · close on GitHub?`;
   if (s.turn === 'them') return 'waiting on them';
   if (s.turn === 'me' && s.nextStep) return 'your turn';
   return s.action ?? '';
