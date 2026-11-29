@@ -225,6 +225,24 @@ export function createGithubClient(opts: { fetch?: typeof fetch } = {}): GithubC
     return { items: tail.slice(-PAGE), cut: true };
   }
 
+  async function newestComment(
+    repo: string,
+    number: number,
+    commentCount: number,
+    token: string | null,
+  ): Promise<{ login: string; body: string } | null> {
+    if (commentCount < 1) return null;
+    const [owner, name] = repo.split('/');
+    // One comment per page, so the last page is the newest comment.
+    const { body } = await call(
+      `/repos/${encodeURIComponent(owner ?? '')}/${encodeURIComponent(name ?? '')}/issues/${number}/comments?per_page=1&page=${commentCount}`,
+      token,
+    );
+    const last = Array.isArray(body) ? body[0] : null;
+    if (typeof last?.user?.login !== 'string') return null;
+    return { login: last.user.login, body: typeof last.body === 'string' ? last.body : '' };
+  }
+
   return {
     coreRate: () => core,
 
@@ -268,16 +286,10 @@ export function createGithubClient(opts: { fetch?: typeof fetch } = {}): GithubC
     },
 
     async latestCommenter(repo, number, commentCount, token) {
-      if (commentCount < 1) return null;
-      const [owner, name] = repo.split('/');
-      // One comment per page, so the last page is the newest comment.
-      const { body } = await call(
-        `/repos/${encodeURIComponent(owner ?? '')}/${encodeURIComponent(name ?? '')}/issues/${number}/comments?per_page=1&page=${commentCount}`,
-        token,
-      );
-      const last = Array.isArray(body) ? body[0] : null;
-      return typeof last?.user?.login === 'string' ? last.user.login : null;
+      return (await newestComment(repo, number, commentCount, token))?.login ?? null;
     },
+
+    latestComment: (repo, number, commentCount, token) => newestComment(repo, number, commentCount, token),
 
     async reviewsSince(repo, number, since, token) {
       const [owner, name] = repo.split('/');

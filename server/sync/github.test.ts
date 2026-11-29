@@ -17,6 +17,7 @@ interface Script {
   pages: GithubItemUpsert[][];
   queries: string[];
   commenter: string | null;
+  body: string;
   fail: unknown;
   ownerType: 'org' | 'user' | null;
   repoExists: boolean;
@@ -51,6 +52,9 @@ function fakeClient(s: Script): GithubClient {
     async latestCommenter() {
       return s.commenter;
     },
+    async latestComment() {
+      return s.commenter ? { login: s.commenter, body: s.body } : null;
+    },
     async recentComments() {
       return [];
     },
@@ -71,7 +75,16 @@ const poller = (over = {}) =>
   createGithubPoller({ repo, bus, client: fakeClient(script), clock: clock.now, intervalMs: 300_000, ...over });
 
 beforeEach(() => {
-  script = { pages: [], queries: [], commenter: null, fail: null, ownerType: 'org', repoExists: true, lookups: [] };
+  script = {
+    pages: [],
+    queries: [],
+    commenter: null,
+    body: '',
+    fail: null,
+    ownerType: 'org',
+    repoExists: true,
+    lookups: [],
+  };
   clock = makeClock(new Date('2026-11-08T12:00:00.000Z'));
   repo = createRepo(openDb(':memory:'), clock.now);
   bus = makeBus();
@@ -738,5 +751,68 @@ describe('GitHub poller: failures outside a poll', () => {
     } finally {
       process.off('unhandledRejection', onLoose);
     }
+  });
+});
+
+describe('clearing an inbox item I have replied to', () => {
+  const judged: string[] = [];
+  const stateOf = (n = 1) => repo.getItem(prId(n))!.state;
+  /** Poll once with `comments` on item 1, the newest by `who`. */
+  async function poll(p: ReturnType<typeof poller>, comments: number, who: string | null, over = {}) {
+    clock.advance(6 * 60_000);
+    script.commenter = who;
+    script.pages = [[item(1, { comments, updatedAt: T(0), ...over })]];
+    await p.pollNow();
+  }
+  const withJudge = (answer: boolean) => poller({ clearsOnReply: async (body: string) => (judged.push(body), answer) });
+
+  beforeEach(() => {
+    judged.length = 0;
+    repo.updateSettings({ github: { ...repo.getSettings().github, myAccounts: ['me'] } });
+    script.body = 'Fixed in main.';
+  });
+
+  it('clears it when my comment is the newest and leaves nothing to do, and their answer brings it back', async () => {
+    const p = withJudge(true);
+    await poll(p, 0, null);
+    expect(stateOf()).toBe('inbox');
+    await poll(p, 1, 'me');
+    expect(judged).toEqual(['Fixed in main.']);
+    expect(stateOf()).toBe('auto_replied');
+    await poll(p, 2, 'carol');
+    expect(stateOf()).toBe('inbox');
+  });
+
+  it('keeps it when the judge says I still owe something', async () => {
+    const p = withJudge(false);
+    await poll(p, 0, null);
+    await poll(p, 1, 'me');
+    expect(stateOf()).toBe('inbox');
+  });
+
+  it("does not ask about someone else's comment", async () => {
+    const p = withJudge(true);
+    await poll(p, 0, null);
+    await poll(p, 1, 'carol');
+    expect(judged).toEqual([]);
+    expect(stateOf()).toBe('inbox');
+  });
+
+  it('leaves a snoozed item parked', async () => {
+    const p = withJudge(true);
+    await poll(p, 0, null);
+    repo.snooze([prId(1)], new Date(clock.now().getTime() + 86_400_000).toISOString());
+    await poll(p, 1, 'me');
+    expect(judged).toEqual([]);
+    expect(stateOf()).toBe('inbox');
+  });
+
+  it('leaves an item I put back in the inbox myself', async () => {
+    const p = withJudge(true);
+    await poll(p, 0, null);
+    repo.triage([prId(1)], 'done');
+    repo.triage([prId(1)], 'inbox');
+    await poll(p, 1, 'me');
+    expect(stateOf()).toBe('inbox');
   });
 });

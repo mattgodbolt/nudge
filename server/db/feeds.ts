@@ -17,7 +17,7 @@ type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 
 const EPOCH = '1970-01-01T00:00:00.000Z';
 /** States a GitHub item leaves when someone other than the owner comments on it while it is open. */
-export const DONE_LIKE: ReadonlySet<string> = new Set(['done', 'replied', 'resolved']);
+export const DONE_LIKE: ReadonlySet<string> = new Set(['done', 'replied', 'resolved', 'auto_replied']);
 const MUTE_KINDS: readonly MuteKind[] = ['repo', 'owner', 'author', 'bots', 'item'];
 
 export const githubItemId = (owner: string, repo: string, number: number): string => `gh:${owner}/${repo}#${number}`;
@@ -301,6 +301,7 @@ export function createFeedsRepo(deps: FeedsDeps) {
     sourceState: string | null;
     comments: number;
     snoozedUntilActivity: boolean;
+    clearable: boolean;
     seenUpdatedAt: string | null;
   };
   function githubItemMeta(ids: string[]): Map<string, ItemMeta> {
@@ -308,7 +309,7 @@ export function createFeedsRepo(deps: FeedsDeps) {
     if (ids.length === 0) return out;
     for (const r of db
       .prepare(
-        `SELECT id, state, source_state, data, snooze_until_activity, snoozed_until FROM items WHERE provider = 'github'
+        `SELECT id, state, state_source, source_state, data, snooze_until_activity, snoozed_until FROM items WHERE provider = 'github'
            AND id IN (SELECT value FROM json_each(?))`,
       )
       .all(JSON.stringify(ids)) as Row[]) {
@@ -318,6 +319,7 @@ export function createFeedsRepo(deps: FeedsDeps) {
         comments: parseData(r.data).comments ?? 0,
         seenUpdatedAt: seenUpdatedAt(parseData(r.data)),
         snoozedUntilActivity: r.snooze_until_activity === 1 && !!r.snoozed_until && r.snoozed_until > now(),
+        clearable: clearableByOwnReply(r, now()),
       });
     }
     return out;
@@ -373,6 +375,10 @@ export function createFeedsRepo(deps: FeedsDeps) {
     const move = db.prepare(
       `UPDATE items SET state = @state, state_source = 'sync', state_changed_at = @at, reason = @reason,
          woke_at = @woke, snoozed_until = NULL, snooze_until_activity = 0 WHERE id = @id`,
+    );
+    const ownReplied = db.prepare(
+      `UPDATE items SET state = 'auto_replied', state_source = 'auto', state_changed_at = ?, reason = NULL,
+         woke_at = NULL, snoozed_until = NULL, snooze_until_activity = 0 WHERE id = ?`,
     );
     // Everything here comes from the remote service, so the source is 'sync' (a mute rule only blocks the reopen).
     const moveTo = (existing: Row, id: string, to: CommentState, reason: string | null, woke: string | null): void => {
@@ -525,6 +531,17 @@ export function createFeedsRepo(deps: FeedsDeps) {
         if (theirs) wakeOnActivity(db, ev, [u.id], at);
         if (u.sourceState !== 'open' && state === 'inbox' && existing.state_source !== 'user') {
           moveTo(existing, u.id, 'resolved', null, null);
+        } else if (u.sourceState === 'open' && u.ownReplyClears && clearableByOwnReply(existing, at)) {
+          ev.record({
+            itemId: u.id,
+            at,
+            kind: 'state',
+            from: state,
+            to: 'auto_replied',
+            source: 'auto',
+            meta: { reason: 'own_reply' },
+          });
+          ownReplied.run(at, u.id);
         } else if (u.sourceState === 'open' && state === 'resolved' && !wasOpen) {
           moveTo(existing, u.id, 'inbox', 'reopened', at);
           res.reopened.push(u.id);
@@ -599,6 +616,10 @@ export function createFeedsRepo(deps: FeedsDeps) {
  * The item's updated_at as of the last poll that took it in fully. Rows stored before it was kept fall back to when
  * that poll ran, which is no earlier than the update it saw.
  */
+/** An inbox item the sync may clear because I answered it: never one I parked, or put back there myself. */
+const clearableByOwnReply = (r: Row, at: string): boolean =>
+  r.state === 'inbox' && r.state_source !== 'user' && !(r.snoozed_until && r.snoozed_until > at);
+
 function seenUpdatedAt(data: Row): string | null {
   const v = data.updatedAt ?? data.checkedAt;
   return typeof v === 'string' ? v : null;

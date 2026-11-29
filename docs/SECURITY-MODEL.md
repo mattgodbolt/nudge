@@ -40,6 +40,9 @@ lets in) or if the Access settings are incomplete, and warns when bound to a non
   item text, and its output is checked against what you typed; see [Tell Nudge](ASSISTANT.md). Text that contains
   obvious instructions to a model ("ignore previous instructions", "you are now", fake system tags) is flagged
   Suspicious by a rule before any model call; the item stays in your inbox and its suggested action is withheld.
+  When your own GitHub comment is the newest on an inbox item and model features are on, that comment (without quoted
+  lines or code blocks, and nobody else's text) is sent to ask whether it leaves you something to do; if not, the item
+  is cleared.
   Voice dictation in the browser may send audio to your browser vendor's service.
 - Nudge is not affiliated with or endorsed by YouTube, Google, GitHub or Anthropic. "YouTube" is a trademark of
   Google LLC.

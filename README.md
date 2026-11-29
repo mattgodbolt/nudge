@@ -90,6 +90,7 @@ you.
 
 Everything new becomes an item in one inbox, cleared with the same keys whatever it came from: done, reply, snooze
 (for a time, or until someone acts), mute. A finished item comes back when there is new activity on it.
+Replying on YouTube or GitHub themselves clears the item too, unless you snoozed it or put it back yourself.
 
 It is one Node process serving the web app and its API, and everything (items, your decisions, settings and keys)
 lives in one SQLite file on your machine. Nudge has no service or account of its own; it talks only to YouTube,

@@ -17,6 +17,8 @@ export interface GithubPollerDeps {
    * Per poll, how many lookups to spend on Done or parked items: "who commented last?" for those that gained comments,
    * then "any reviews since?" for PRs that moved.
    */
+  /** Whether my comment (its text) leaves me nothing to do on the item. Defaults to yes. */
+  clearsOnReply?: (body: string) => Promise<boolean>;
   maxCommenterLookups?: number;
   log?: (msg: string, err?: unknown) => void;
 }
@@ -50,6 +52,7 @@ export function createGithubPoller(deps: GithubPollerDeps): GithubPoller & { tic
   const maxPages = deps.maxPages ?? 5;
   const maxLookups = deps.maxCommenterLookups ?? 10;
   const { repo, bus, client } = deps;
+  const clearsOnReply = deps.clearsOnReply ?? (async () => true);
   let timer: ReturnType<typeof setInterval> | null = null;
   let chain: Promise<void> = Promise.resolve();
   /**
@@ -173,6 +176,24 @@ export function createGithubPoller(deps: GithubPollerDeps): GithubPoller & { tic
         } catch (e) {
           // Left unknown: the upsert keeps the last seen update, so the next poll asks again (until given up on).
           if (shouldRetry(u.id, e)) unresolved.push(u.updatedAt);
+        }
+      }
+
+      // My own reply to something still waiting in the inbox. Last in line for the lookup budget, and never holds the
+      // cursor: when it cannot be answered the item simply stays where it is, which loses nothing.
+      for (const u of ups) {
+        const m = meta.get(u.id);
+        if (!m?.clearable || u.sourceState !== 'open' || u.comments <= m.comments) continue;
+        if (lookups >= maxLookups) break;
+        lookups++;
+        try {
+          const last = await client.latestComment(u.repo, u.number, u.comments, token);
+          if (!last) continue;
+          u.lastCommenter = last.login;
+          u.lastCommenterIsMe = mine.has(last.login.toLowerCase());
+          if (u.lastCommenterIsMe) u.ownReplyClears = await clearsOnReply(last.body);
+        } catch (e) {
+          log(`could not check the newest comment on ${u.repo}#${u.number}`, e);
         }
       }
 

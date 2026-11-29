@@ -14,6 +14,7 @@ import { createFakeClient } from './demo/fake-client.js';
 import { createFakeGithubClient, DEMO_GITHUB_OWNER } from './demo/github.js';
 import { createFakeLlmClient, createFakeSnoozeAi } from './demo/llm.js';
 import { createSnoozeAi } from './classify/snooze.js';
+import { createOwnReplyAi } from './classify/ownReply.js';
 import { createDemoClassifier, demoCapUsd } from './demo/suggest.js';
 import { createSuggestWorker } from './suggest/worker.js';
 import { createLlmClient } from './providers/anthropic/client.js';
@@ -32,6 +33,7 @@ import { createWebPushSender, ensureVapidKeys } from './push/sender.js';
 import { createGithubClient } from './providers/github/client.js';
 import { createGithubPoller } from './sync/github.js';
 import { createSnoozeWaker } from './sync/snooze.js';
+import { createOwnReplyJudge } from './sync/ownReply.js';
 import { createSyncEngine } from './sync/engine.js';
 import { createQuotaTracker } from './sync/quota.js';
 import { createScheduler } from './sync/scheduler.js';
@@ -131,7 +133,8 @@ async function main(): Promise<void> {
     ? createFakeGithubClient(Date.now, { comments: demoComments, backlog: demoBacklog })
     : null;
   const githubClient = fakeGithub ? fakeGithub.client : createGithubClient();
-  const github = createGithubPoller({ repo, bus, client: githubClient });
+  const clearsOnReply = createOwnReplyJudge({ repo, ...(config.demo ? {} : { ai: createOwnReplyAi() }) });
+  const github = createGithubPoller({ repo, bus, client: githubClient, clearsOnReply });
   if (fakeGithub && process.env.NUDGE_DEMO_GITHUB === '1' && repo.listFeeds().length === 0) {
     repo.addFeed({ owner: DEMO_GITHUB_OWNER, prs: true, issues: true, importMode: 'all' });
   }

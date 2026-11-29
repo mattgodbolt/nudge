@@ -255,6 +255,8 @@ export interface GithubItemUpsert {
    * a bot, or null when there is none. Undefined = not asked, or the lookup failed or was past its cap.
    */
   reviewer?: string | null;
+  /** Set by the poller for an inbox item whose newest comment is mine and leaves me nothing to do: clear it. */
+  ownReplyClears?: boolean;
 }
 /** What else a snooze records: why it is parked and whether it waits on activity (until is then the fallback date). */
 export interface SnoozeOptions {
@@ -415,6 +417,8 @@ export interface Repo {
       sourceState: string | null;
       comments: number;
       snoozedUntilActivity: boolean;
+      /** In the inbox, not snoozed, and not put there by me: my own reply may clear it. */
+      clearable: boolean;
       /** The item's updated_at as of the last poll that took it in fully (older rows: when that poll ran). */
       seenUpdatedAt: string | null;
     }
@@ -752,6 +756,13 @@ export interface GithubClient {
   search(q: string, page: number, token: string | null): Promise<GithubSearchPage>;
   /** Login of the newest comment on an issue or PR (given its comment count), or null. */
   latestCommenter(repo: string, number: number, commentCount: number, token: string | null): Promise<string | null>;
+  /** The newest conversation comment itself (given the comment count), as plain text, or null. */
+  latestComment(
+    repo: string,
+    number: number,
+    commentCount: number,
+    token: string | null,
+  ): Promise<{ login: string; body: string } | null>;
   /**
    * Reviews of a pull request submitted after `since`, oldest first, pending drafts left out. Every inline review
    * comment (a reply too) is wrapped in a review by its author, so this sees those as well. One request, two when there

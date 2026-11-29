@@ -152,6 +152,10 @@ export function createFakeGithubClient(
       async latestCommenter(repo, number) {
         return newest.get(githubItemId(repo.split('/')[0]!, repo.split('/')[1]!, number)) ?? null;
       },
+      async latestComment(repo, number) {
+        const login = newest.get(githubItemId(repo.split('/')[0]!, repo.split('/')[1]!, number));
+        return login ? { login, body: 'Thanks, done.' } : null;
+      },
       async reviewsSince() {
         // Demo activity is conversation comments only (see comment()), which the count already reports.
         return [];
