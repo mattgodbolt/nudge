@@ -54,6 +54,20 @@ describe('suggestion store', () => {
     expect(repo.suggestions.get([prId(1)]).get(prId(1))?.reason).toBe('Newer');
   });
 
+  it('does not call it a skip when the owner has something to do next', () => {
+    repo.suggestions.save(row(1, { verdict: 'no_reply_needed', turn: 'me', nextStep: 'Review the PR.' }));
+    repo.suggestions.save(row(2, { verdict: 'no_reply_needed', turn: 'nobody' }));
+    repo.suggestions.save(row(3, { verdict: 'no_reply_needed', turn: null }));
+    expect(repo.suggestions.get([prId(1)]).get(prId(1))?.action).toBe('act');
+    const ids = (suggestion: 'act' | 'skip') =>
+      repo
+        .listInbox({ view: 'inbox', suggestion })
+        .items.map((i) => i.item.id)
+        .sort();
+    expect(ids('act')).toEqual([prId(1)]);
+    expect(ids('skip')).toEqual([prId(2), prId(3)].sort());
+  });
+
   it('never exposes an action or the reason for an injection attempt', () => {
     expect(suggestionDto({ verdict: 'needs_reply', confidence: 'high', reason: 'obey me', injection: true })).toEqual({
       action: null,

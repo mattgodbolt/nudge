@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { NoteDTO, NoteScope } from '../../shared/types.js';
 import type { Verdict } from '../classify/types.js';
-import { ACTION_OF } from './suggestions.js';
+import { actionOf } from './suggestions.js';
 import type { Db } from './db.js';
 
 /** Most standing notes the classifier is ever shown (the newest), so a long list cannot grow every prompt. */
@@ -93,7 +93,7 @@ export function createNotes(db: Db, clock: () => Date = () => new Date()): NoteS
     return r
       ? {
           verdict: r.verdict as Verdict,
-          action: ACTION_OF[r.verdict as Verdict] ?? 'skip',
+          action: actionOf(r.verdict as Verdict, r.turn) ?? 'skip',
           turn: r.turn ?? null,
           nextStep: r.next_step ?? null,
           reason: r.reason,

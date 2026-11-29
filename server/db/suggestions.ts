@@ -3,12 +3,20 @@ import type { Category, Confidence, EvalItem, Turn, Verdict } from '../classify/
 import type { Db } from './db.js';
 
 /** The classifier's verdict as the action the owner sees. Deliberately the only place the two vocabularies meet. */
-export const ACTION_OF: Record<Verdict, SuggestedAction> = {
+const ACTION_OF: Record<Verdict, SuggestedAction> = {
   needs_reply: 'reply',
   needs_action: 'act',
   no_reply_needed: 'skip',
   spam: 'spam',
 };
+
+/**
+ * The model can say "no reply needed" and also that the owner has something to do next. That is not a skip: skipping
+ * would bury the thing to do. The inbox's suggestion filter applies the same rule in SQL.
+ */
+export function actionOf(verdict: Verdict, turn: string | null | undefined): SuggestedAction {
+  return verdict === 'no_reply_needed' && turn === 'me' ? 'act' : ACTION_OF[verdict];
+}
 
 export interface SuggestionRow {
   itemId: string;
@@ -62,7 +70,7 @@ export function suggestionDto(r: {
   const quietMs = r.lastMoved && r.now ? Date.parse(r.now) - Date.parse(r.lastMoved) : 0;
   const quiet = turn === 'them' && quietMs >= STALE_WAIT_MS;
   return {
-    action: ACTION_OF[r.verdict],
+    action: actionOf(r.verdict, turn),
     reason: r.reason,
     confidence: r.confidence,
     suspicious: false,

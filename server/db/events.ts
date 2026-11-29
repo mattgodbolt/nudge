@@ -1,7 +1,7 @@
 import type { Statement } from 'better-sqlite3';
 import type { Verdict } from '../classify/types.js';
 import type { Db } from './db.js';
-import { ACTION_OF } from './suggestions.js';
+import { actionOf } from './suggestions.js';
 
 /**
  * Append-only history of what happens to items (table item_events). It exists to become training and evaluation data
@@ -161,7 +161,7 @@ export function createEvents(db: Db): Events {
       | undefined;
     return r
       ? {
-          suggested: ACTION_OF[r.verdict],
+          suggested: actionOf(r.verdict, r.turn),
           suggestedConfidence: r.confidence,
           ...(r.turn ? { suggestedTurn: r.turn } : {}),
           // The suggestions table keeps only the current row per item, so what the model called it, and which prompt

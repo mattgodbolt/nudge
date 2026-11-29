@@ -224,8 +224,9 @@ export function createInbox(deps: InboxDeps): InboxStore {
         `EXISTS (SELECT 1 FROM suggestions sx WHERE sx.item_id = i.id AND sx.injection_attempt = 0 AND ${cond})`;
       const bySuggestion: Record<string, string> = {
         reply: sg("sx.verdict = 'needs_reply'"),
-        act: sg("sx.verdict = 'needs_action'"),
-        skip: sg("sx.verdict = 'no_reply_needed'"),
+        // As actionOf: "no reply needed" with something for the owner to do is an "act".
+        act: sg("(sx.verdict = 'needs_action' OR (sx.verdict = 'no_reply_needed' AND sx.turn IS 'me'))"),
+        skip: sg("sx.verdict = 'no_reply_needed' AND sx.turn IS NOT 'me'"),
         spam: sg("sx.verdict = 'spam'"),
         me: sg("sx.turn = 'me'"),
         them: sg("sx.turn = 'them'"),
