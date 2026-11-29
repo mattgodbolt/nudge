@@ -66,7 +66,17 @@ import { ACTION_OF } from './suggestions.js';
  * item is deleted.
  */
 export type EventKind =
-  'state' | 'snooze' | 'label_add' | 'label_remove' | 'reply' | 'mute' | 'unmute' | 'undo' | 'decision' | 'open';
+  | 'state'
+  | 'snooze'
+  | 'label_add'
+  | 'label_remove'
+  | 'reply'
+  | 'mute'
+  | 'unmute'
+  | 'undo'
+  | 'decision'
+  | 'open'
+  | 'missed';
 export type EventSource = 'user' | 'auto' | 'sync';
 
 export interface NewItemEvent {

@@ -56,6 +56,7 @@ export function createFeedsRepo(deps: FeedsDeps) {
     addedAt: r.added_at,
     baselineAt: r.baseline_at,
     cursor: r.cursor,
+    sweptAt: r.swept_at,
     lastPolledAt: r.last_polled_at,
     nextPollAt: r.next_poll_at,
     errorCount: r.error_count,
@@ -167,13 +168,14 @@ export function createFeedsRepo(deps: FeedsDeps) {
   function recordFeedPoll(id: number, r: FeedPollResult): void {
     db.prepare(
       `UPDATE feeds SET
-         cursor = COALESCE(?, cursor), owner_type = COALESCE(?, owner_type), last_polled_at = ?, next_poll_at = ?,
+         cursor = COALESCE(?, cursor), swept_at = COALESCE(?, swept_at), owner_type = COALESCE(?, owner_type), last_polled_at = ?, next_poll_at = ?,
          error_count = ?, backoff_until = ?, last_error = ?,
          rate_limit = COALESCE(?, rate_limit), rate_remaining = COALESCE(?, rate_remaining),
          rate_reset_at = COALESCE(?, rate_reset_at)
        WHERE id = ?`,
     ).run(
       r.cursor ?? null,
+      r.sweptAt ?? null,
       r.ownerType ?? null,
       now(),
       r.nextPollAt,
@@ -185,6 +187,15 @@ export function createFeedsRepo(deps: FeedsDeps) {
       r.rate?.resetAt ?? null,
       id,
     );
+  }
+
+  function recordMissedUpdates(
+    missed: { itemId: string; updatedAt: string; seenUpdatedAt: string | null; cursor: string }[],
+  ): void {
+    const at = now();
+    db.transaction(() => {
+      for (const { itemId, ...meta } of missed) ev.record({ itemId, at, kind: 'missed', source: 'sync', meta });
+    })();
   }
 
   /* ---------------- mute rules ---------------- */
@@ -602,6 +613,7 @@ export function createFeedsRepo(deps: FeedsDeps) {
     updateFeed,
     deleteFeed,
     recordFeedPoll,
+    recordMissedUpdates,
     listMuteRules,
     addMuteRule,
     deleteMuteRule,

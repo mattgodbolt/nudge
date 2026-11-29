@@ -6,6 +6,16 @@ import type { Repo } from '../contracts.js';
 import { IN_INBOX_NOW, type Row } from './common.js';
 import type { Db } from './db.js';
 import { suggestionDto } from './suggestions.js';
+
+/** GitHub's own "updated" time as the last poll stored it. */
+const lastMovedOf = (data: unknown): string | null => {
+  try {
+    const at = (JSON.parse(String(data)) as { updatedAt?: unknown }).updatedAt;
+    return typeof at === 'string' ? at : null;
+  } catch {
+    return null;
+  }
+};
 import { VIDEO_SELECT, videoDto } from './youtube.js';
 
 const DEFAULT_LIMIT = 100;
@@ -158,6 +168,8 @@ export function createInbox(deps: InboxDeps): InboxStore {
             injection: !!r.sg_injection,
             turn: r.sg_turn,
             nextStep: r.sg_next_step,
+            lastMoved: r.provider === 'github' ? lastMovedOf(r.data) : null,
+            now: at,
           })
         : null,
     };

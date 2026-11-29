@@ -41,4 +41,9 @@ repositories, so you can triage them with the same keys (`e` done, `b` snooze, `
   never reopen, and never notify. Rules are listed, and removable, under Sources > GitHub; the toast after muting
   offers an undo.
 - **Polling:** each feed is checked about every five minutes (and on `Shift+N`), independently of YouTube's quota.
-  Notifications work for GitHub arrivals too.
+  Notifications work for GitHub arrivals too. Once a day each feed also re-reads the whole last week, so an update the
+  five-minute polls missed arrives late instead of never.
+- **Replying on GitHub:** when your comment is the newest on an inbox item, the item is cleared (not if you snoozed it
+  or put it back yourself). With model features on, a comment like "I'll look later" keeps it. Someone else's answer
+  brings it back.
+- **Gone quiet:** a "waiting on them" suggestion on a thread nobody has touched for three months becomes "skip".

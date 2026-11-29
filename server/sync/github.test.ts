@@ -816,3 +816,41 @@ describe('clearing an inbox item I have replied to', () => {
     expect(stateOf()).toBe('inbox');
   });
 });
+
+describe('the daily re-read of the last week', () => {
+  const since = () => /updated:>=(\S+)/.exec(script.queries.at(-1)!)![1]!;
+  const ago = (ms: number) => new Date(clock.now().getTime() - ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const DAY = 86_400_000;
+
+  it('happens once a day, and otherwise polls from the cursor', async () => {
+    const p = poller();
+    await p.pollNow(); // the first import counts as one
+    clock.advance(6 * 60_000);
+    await p.pollNow();
+    expect(since() > ago(DAY)).toBe(true);
+    clock.advance(DAY);
+    await p.pollNow();
+    expect(since()).toBe(ago(7 * DAY));
+    clock.advance(6 * 60_000);
+    await p.pollNow();
+    expect(since() > ago(DAY)).toBe(true);
+  });
+
+  it('brings back an item whose update the ordinary polls never saw, and records that', async () => {
+    repo.updateSettings({ github: { ...repo.getSettings().github, myAccounts: ['me'] } });
+    const p = poller();
+    script.pages = [[item(1, { updatedAt: T(0), createdAt: T(0) })]];
+    await p.pollNow();
+    repo.triage([prId(1)], 'replied');
+    const commentedAt = T(60);
+    clock.advance(2 * 3_600_000);
+    script.pages = [[]]; // search has not indexed it while the window is open
+    await p.pollNow();
+    clock.advance(DAY);
+    script.commenter = 'carol';
+    script.pages = [[item(1, { comments: 1, updatedAt: commentedAt, createdAt: T(-DAY / 60_000) })]];
+    await p.pollNow();
+    expect(repo.getItem(prId(1))!.state).toBe('inbox');
+    expect(repo.usage.today('github.sweep_missed')).toBe(1);
+  });
+});

@@ -465,4 +465,7 @@ UPDATE suggestions SET thread = (
     FROM json_each(suggestions.thread) e)
  WHERE CASE WHEN json_valid(thread) THEN json_type(thread) = 'array' AND instr(thread, '"isMatt"') > 0 ELSE 0 END;
 `,
+  /* 019 feeds.swept_at: when a GitHub feed was last re-read over the past week */ `
+ALTER TABLE feeds ADD COLUMN swept_at TEXT;
+`,
 ];

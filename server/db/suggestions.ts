@@ -40,6 +40,9 @@ export interface RecentComment {
   text: string;
 }
 
+const MONTH_MS = 30 * 24 * 3_600_000;
+export const STALE_WAIT_MS = 3 * MONTH_MS;
+
 /** What the browser may see. A suspected injection attempt gets a warning and nothing else: never an action. */
 export function suggestionDto(r: {
   verdict: Verdict;
@@ -48,9 +51,26 @@ export function suggestionDto(r: {
   injection: boolean;
   turn?: string | null;
   nextStep?: string | null;
+  /** When the thread last moved (GitHub), and the time now: "waiting on them" goes stale. */
+  lastMoved?: string | null;
+  now?: string;
 }): SuggestionDTO {
   if (r.injection) return { action: null, reason: '', confidence: 'low', suspicious: true };
   const turn = r.turn === 'me' || r.turn === 'them' || r.turn === 'nobody' ? r.turn : null;
+  // The model is never told how old a thread is. Waiting on someone who has said nothing for months is not waiting,
+  // and suggesting a snooze would only bring it round again.
+  const quietMs = r.lastMoved && r.now ? Date.parse(r.now) - Date.parse(r.lastMoved) : 0;
+  if (turn === 'them' && quietMs >= STALE_WAIT_MS) {
+    const months = Math.floor(quietMs / MONTH_MS);
+    return {
+      action: 'skip',
+      reason: `quiet for ${months} months`,
+      confidence: r.confidence,
+      suspicious: false,
+      turn: 'nobody',
+      nextStep: null,
+    };
+  }
   return {
     action: ACTION_OF[r.verdict],
     reason: r.reason,

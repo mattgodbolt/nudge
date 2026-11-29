@@ -36,6 +36,9 @@ const MAX_LOOKUP_ATTEMPTS = 5;
 /** Statuses that will not fix themselves on a retry (no access, gone): the lookup is abandoned at once. */
 const PERMANENT_STATUSES = new Set([401, 403, 404, 410, 422]);
 
+const SWEEP_EVERY_MS = 24 * 3_600_000;
+const SWEEP_WINDOW_MS = 7 * 24 * 3_600_000;
+
 const ghTime = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 /** GitHub Apps review as `name[bot]` with type 'Bot'; neither should wake anything. */
@@ -97,9 +100,20 @@ export function createGithubPoller(deps: GithubPollerDeps): GithubPoller & { tic
       // Resuming a window the last poll cut short starts exactly where it stopped: with the overlap, a burst of more
       // items than the page cap inside 15 minutes would be read again from the same place on every poll.
       const resuming = feed.cursor !== null && resumeAt.get(feed.id) === feed.cursor;
-      const since = feed.cursor
-        ? new Date(Date.parse(feed.cursor) - (resuming ? 0 : OVERLAP_MS))
-        : new Date(feed.baselineAt ?? now.toISOString());
+      // Once a day re-read the whole last week, so an update the incremental polls missed (whatever the reason: search
+      // lag, a bug here) arrives late instead of never. Not while still working through an older backlog.
+      const weekAgo = now.getTime() - SWEEP_WINDOW_MS;
+      const sweeping =
+        feed.cursor !== null &&
+        !resuming &&
+        Date.parse(feed.cursor) > weekAgo &&
+        (feed.sweptAt === null || now.getTime() - Date.parse(feed.sweptAt) >= SWEEP_EVERY_MS);
+      const pageLimit = sweeping ? maxPages * 2 : maxPages;
+      const since = sweeping
+        ? new Date(weekAgo)
+        : feed.cursor
+          ? new Date(Date.parse(feed.cursor) - (resuming ? 0 : OVERLAP_MS))
+          : new Date(feed.baselineAt ?? now.toISOString());
       // The first import of "everything" would otherwise drag in years of closed items.
       const openOnly = !feed.cursor && feed.importMode === 'all' ? ' is:open' : '';
       // GitHub rejects a search that is neither is:pr nor is:issue (422), so each kind is its own query.
@@ -112,13 +126,13 @@ export function createGithubPoller(deps: GithubPollerDeps): GithubPoller & { tic
       for (const kind of kinds) {
         const q = `${scope} ${kind} updated:>=${ghTime(since)}${openOnly}`;
         let newestOfKind = '';
-        for (let page = 1; page <= maxPages; page++) {
+        for (let page = 1; page <= pageLimit; page++) {
           const res = await client.search(q, page, token);
           rate = res.rate ?? rate;
           ups.push(...res.items);
           for (const u of res.items) if (u.updatedAt > newestOfKind) newestOfKind = u.updatedAt;
           if (res.items.length < 100) break;
-          if (page === maxPages && newestOfKind) stoppedAt.push(newestOfKind);
+          if (page === pageLimit && newestOfKind) stoppedAt.push(newestOfKind);
         }
       }
       const truncated = stoppedAt.length > 0;
@@ -127,6 +141,19 @@ export function createGithubPoller(deps: GithubPollerDeps): GithubPoller & { tic
       // question decides whether an item parked until activity wakes, so it shares the lookups (and their cap).
       const meta = repo.githubItemMeta(ups.map((u) => u.id));
       let lookups = 0;
+      // What only the sweep could have shown: changes from before the window an ordinary poll would have read.
+      const missed: Parameters<typeof repo.recordMissedUpdates>[0] = [];
+      if (sweeping) {
+        const edge = ghTime(new Date(Date.parse(feed.cursor!) - OVERLAP_MS));
+        for (const u of ups) {
+          if (u.updatedAt >= edge) continue;
+          const m = meta.get(u.id);
+          const unseen = m ? u.comments > m.comments || u.sourceState !== m.sourceState : u.createdAt >= feed.addedAt;
+          if (!unseen) continue;
+          const seenUpdatedAt = m?.seenUpdatedAt ?? null;
+          missed.push({ itemId: u.id, updatedAt: u.updatedAt, seenUpdatedAt, cursor: feed.cursor! });
+        }
+      }
       // updatedAt of items whose lookup was skipped (cap) or failed: the cursor must not move past them, or once they
       // leave the search window nothing would ever ask about them again.
       const unresolved: string[] = [];
@@ -203,7 +230,8 @@ export function createGithubPoller(deps: GithubPollerDeps): GithubPoller & { tic
       let cursor = truncated ? stoppedAt.reduce((m, t) => (t < m ? t : m)) : now.toISOString();
       // Only the overlap was re-read before the page cap stopped it: never step back into it, or a burst inside those
       // 15 minutes would be read from the same place again and again. Resume from the old cursor instead.
-      if (truncated && feed.cursor && cursor < feed.cursor) cursor = feed.cursor;
+      // A sweep cut short by the page cap leaves the cursor alone: the next ordinary poll carries on from it.
+      if (truncated && feed.cursor && (sweeping || cursor < feed.cursor)) cursor = feed.cursor;
       // Never on a truncated poll: the window is already being drained from the cursor, and rewinding it to a held item
       // would re-read the same pages (and retry the same lookups) on every poll without ever getting further.
       if (!truncated && unresolved.length > 0) {
@@ -212,10 +240,19 @@ export function createGithubPoller(deps: GithubPollerDeps): GithubPoller & { tic
         const held = oldest < floor ? floor : oldest;
         if (held < cursor) cursor = held;
       }
-      if (truncated) resumeAt.set(feed.id, cursor);
+      if (truncated && !sweeping) resumeAt.set(feed.id, cursor);
       else resumeAt.delete(feed.id);
+      if (missed.length > 0) {
+        repo.recordMissedUpdates(missed);
+        repo.usage.add({ 'github.sweep_missed': missed.length });
+        log(
+          `the weekly re-read of ${feed.owner} found ${missed.length} missed update(s): ${missed.map((x) => x.itemId).join(', ')}`,
+        );
+      }
       repo.recordFeedPoll(feed.id, {
         cursor,
+        // A first import has just read everything there is, which counts.
+        sweptAt: sweeping || feed.cursor === null ? now.toISOString() : null,
         ownerType,
         nextPollAt: truncated ? now.toISOString() : new Date(now.getTime() + intervalMs).toISOString(),
         errorCount: 0,

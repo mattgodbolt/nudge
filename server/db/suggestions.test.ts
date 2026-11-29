@@ -404,3 +404,29 @@ describe('habits: suggestion hit rate', () => {
     expect(formatHabits(habitsReport(db))).toContain('Suggestion hit rate');
   });
 });
+
+describe('waiting on someone who has gone quiet', () => {
+  const waiting = (lastMoved: string | null) =>
+    suggestionDto({
+      verdict: 'needs_reply',
+      confidence: 'high',
+      reason: 'asked for details',
+      injection: false,
+      turn: 'them',
+      lastMoved,
+      now: '2026-11-29T00:00:00.000Z',
+    });
+
+  it('is still waiting within three months', () => {
+    expect(waiting('2026-10-01T00:00:00.000Z')).toMatchObject({ turn: 'them', action: 'reply' });
+    expect(waiting(null)).toMatchObject({ turn: 'them' });
+  });
+
+  it('suggests letting it go after that, saying how long it has been', () => {
+    expect(waiting('2026-02-08T00:00:00.000Z')).toMatchObject({
+      turn: 'nobody',
+      action: 'skip',
+      reason: 'quiet for 9 months',
+    });
+  });
+});

@@ -76,6 +76,7 @@ export const SERVER_USAGE_KEYS = [
   'assistant.cost_micros', // micro-dollars
   'snooze_ai.call', // the small model calls around snoozing (bucketing a reason, drafting a nudge)
   'snooze_ai.fail',
+  'github.sweep_missed', // updates only the daily re-read of the last week found
   'own_reply.cleared', // a GitHub item cleared because my own comment answered it
   'own_reply.kept', // kept: the model read my comment as leaving something to do, or could not say
   'snooze_ai.cost_micros', // micro-dollars, for the usage page only (the cost cap reads server/db/spend.ts)

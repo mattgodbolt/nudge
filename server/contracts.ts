@@ -200,6 +200,8 @@ export interface FeedRow {
   addedAt: string;
   baselineAt: string | null;
   cursor: string | null;
+  /** When the last week was last re-read, to catch anything the incremental polls missed. */
+  sweptAt: string | null;
   lastPolledAt: string | null;
   nextPollAt: string | null;
   errorCount: number;
@@ -209,6 +211,7 @@ export interface FeedRow {
 }
 export interface FeedPollResult {
   cursor?: string | null;
+  sweptAt?: string | null;
   ownerType?: 'org' | 'user' | null;
   nextPollAt: string;
   errorCount: number;
@@ -400,6 +403,10 @@ export interface Repo {
   ): FeedDTO | null;
   deleteFeed(id: number): boolean;
   recordFeedPoll(id: number, r: FeedPollResult): void;
+  /** Note updates that only the weekly re-read found, so that why they were missed can be looked into. */
+  recordMissedUpdates(
+    missed: { itemId: string; updatedAt: string; seenUpdatedAt: string | null; cursor: string }[],
+  ): void;
   listMuteRules(): MuteRuleDTO[];
   /** Adds the rule and returns the inbox items it now covers (the caller archives them with triage, so it is undoable). */
   addMuteRule(kind: MuteKind, value: string): { rule: MuteRuleDTO; affectedIds: string[] };
