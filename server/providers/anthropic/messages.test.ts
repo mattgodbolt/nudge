@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LlmError } from '../../contracts.js';
-import { postMessages, tokensOf, toolChoice } from './messages.js';
+import { postMessages, tokensOf, toolChoice, requestJson } from './messages.js';
 
 const capture = (status: number, body: unknown) => {
   const calls: { url: unknown; init: RequestInit }[] = [];
@@ -51,5 +51,14 @@ describe('tokensOf and toolChoice', () => {
   it('forces the tool only for haiku', () => {
     expect(toolChoice('claude-haiku-4', 't')).toEqual({ type: 'tool', name: 't' });
     expect(toolChoice('claude-sonnet-5', 't')).toEqual({ type: 'auto' });
+  });
+});
+
+describe('requestJson', () => {
+  it('never sends half of a surrogate pair, which the API rejects outright', () => {
+    const cut = 'ok 🎉'.slice(0, 4);
+    const sent = requestJson({ messages: [{ content: cut }] });
+    expect(sent).not.toMatch(/\\ud[89a-f]/i);
+    expect(JSON.parse(sent).messages[0].content).toBe('ok \uFFFD');
   });
 });

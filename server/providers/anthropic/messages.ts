@@ -12,6 +12,15 @@ export const escAttr = (s: string): string => esc(s).replace(/"/g, '&quot;').rep
 export const clip = (s: string, n: number): string => (s.length > n ? s.slice(0, n) + '…' : s);
 
 /** One POST, already-serialised body, no interpretation of the outcome: a network failure rejects, any status resolves. */
+/**
+ * The request body as JSON. Text is cut to length all over (an emoji can be cut in half), and the API rejects the whole
+ * request for one half of a surrogate pair, so every string is made well formed here.
+ */
+export const requestJson = (body: unknown): string =>
+  JSON.stringify(body, (_key, value: unknown) =>
+    typeof value === 'string' ? value.replace(/\p{Surrogate}/gu, '\uFFFD') : value,
+  );
+
 export function sendMessages(
   doFetch: typeof fetch,
   apiKey: string,
@@ -35,7 +44,7 @@ export async function postMessages(
 ): Promise<Json> {
   let res: Response;
   try {
-    res = await sendMessages(doFetch, apiKey, JSON.stringify(body), timeoutMs);
+    res = await sendMessages(doFetch, apiKey, requestJson(body), timeoutMs);
   } catch (e) {
     throw new LlmError(`Could not reach Anthropic: ${e instanceof Error ? e.message : String(e)}`);
   }

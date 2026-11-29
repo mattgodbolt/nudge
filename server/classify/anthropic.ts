@@ -1,6 +1,6 @@
 import { CATEGORIES, CONFIDENCES, TURNS, VERDICTS } from './types.js';
 import type { Classification, EvalItem, Usage } from './types.js';
-import { clip, esc, escAttr, sendMessages, toolChoice } from '../providers/anthropic/messages.js';
+import { clip, esc, escAttr, requestJson, sendMessages, toolChoice } from '../providers/anthropic/messages.js';
 import type { OwnerProfile } from '../../shared/owner.js';
 
 const TIMEOUT_MS = 30_000;
@@ -251,7 +251,7 @@ export function createAnthropicClassifier(opts: {
       ];
       if (notes) system.push({ type: 'text', text: notes });
       system[system.length - 1]!.cache_control = { type: 'ephemeral' };
-      const body = JSON.stringify({
+      const body = requestJson({
         model: opts.model,
         max_tokens: 400,
         system,
