@@ -2,7 +2,7 @@
 # better-sqlite3 compiles from source when no prebuilt binary matches, so the build stages carry a toolchain; the
 # runtime image does not.
 # The base image is pinned by digest as well as tag (Dependabot keeps both current), so a rebuild is reproducible.
-FROM node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS toolchain
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS toolchain
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
 
@@ -27,7 +27,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-FROM node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
 ARG GIT_SHA=
 WORKDIR /app
 ENV NODE_ENV=production NUDGE_HOST=0.0.0.0 GIT_SHA=$GIT_SHA
