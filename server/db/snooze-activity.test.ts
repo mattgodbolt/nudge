@@ -378,6 +378,19 @@ describe('waking on GitHub activity', () => {
     expect(gh(1).comment.state).toBe('inbox');
   });
 
+  it('files away, without waking, what the owner closed or merged themselves', () => {
+    park(1);
+    park(2);
+    const res = repo.upsertGithubItems(feedId, [
+      pr(1, { sourceState: 'merged', closedByMe: true }),
+      pr(2, { sourceState: 'merged', closedByMe: false }),
+    ]);
+    expect(res.woken).toEqual([prId(2)]);
+    expect(gh(1).comment.state).toBe('resolved');
+    expect(gh(1).snoozedUntil).toBeNull();
+    expect(gh(2).comment.state).toBe('inbox');
+  });
+
   it('does not wake an ordinary timed snooze, which keeps its date', () => {
     repo.snooze([prId(2)], later(DAY));
     const res = repo.upsertGithubItems(feedId, [

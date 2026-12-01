@@ -291,6 +291,17 @@ export function createGithubClient(opts: { fetch?: typeof fetch } = {}): GithubC
 
     latestComment: (repo, number, commentCount, token) => newestComment(repo, number, commentCount, token),
 
+    async closedBy(repo, number, token) {
+      const [owner, name] = repo.split('/');
+      // The issues endpoint answers for pull requests too, naming whoever merged one.
+      const { body } = await call(
+        `/repos/${encodeURIComponent(owner ?? '')}/${encodeURIComponent(name ?? '')}/issues/${number}`,
+        token,
+      );
+      const login = body && !Array.isArray(body) ? body.closed_by?.login : null;
+      return typeof login === 'string' ? login : null;
+    },
+
     async reviewsSince(repo, number, since, token) {
       const [owner, name] = repo.split('/');
       const base = `/repos/${encodeURIComponent(owner ?? '')}/${encodeURIComponent(name ?? '')}/pulls/${number}/reviews`;

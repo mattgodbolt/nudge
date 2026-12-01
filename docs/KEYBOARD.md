@@ -43,7 +43,8 @@ into the fallback instead. A bucket on its own with a time is an ordinary timed 
 unchanged: `b`, a time key, done.
 
 - **What wakes it.** GitHub: a new comment from someone other than your own accounts (Settings > You > My GitHub
-  accounts), or the item being closed or merged; your own comments never do. YouTube: a new reply in the thread from
+  accounts), or the item being closed or merged by someone else (when it was you, the poll asks GitHub who, and the
+  item is filed away instead); your own comments never do. YouTube: a new reply in the thread from
   anyone but your channels. It returns to the top of the Inbox marked "back: new activity". On a pull request a review
   or inline review comment from someone else (not a bot) wakes it too; CI status is not looked at. Nothing in a request
   path calls GitHub: the poll that notices the growth asks who wrote the newest comment, and the poll that sees a parked

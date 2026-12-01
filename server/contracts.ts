@@ -260,6 +260,11 @@ export interface GithubItemUpsert {
   reviewer?: string | null;
   /** Set by the poller for an inbox item whose newest comment is mine and leaves me nothing to do: clear it. */
   ownReplyClears?: boolean;
+  /**
+   * Set by the poller for an item parked until activity that was just closed or merged: was it me who did it?
+   * (undefined = not asked, or the lookup failed or was past its cap).
+   */
+  closedByMe?: boolean;
 }
 /** What else a snooze records: why it is parked and whether it waits on activity (until is then the fallback date). */
 export interface SnoozeOptions {
@@ -776,6 +781,8 @@ export interface GithubClient {
    * are more than 100 reviews (then only the newest page is read). A vanished PR has none. Throws GithubError.
    */
   reviewsSince(repo: string, number: number, since: string, token: string | null): Promise<GithubReviewer[]>;
+  /** Who closed (or merged) an issue or PR, or null when GitHub does not say. One request; throws GithubError. */
+  closedBy(repo: string, number: number, token: string | null): Promise<string | null>;
   /**
    * The newest few conversation comments of an issue or PR (given its comment count), oldest first, as plain text.
    * At most two requests; throws GithubError. Empty when the count is zero.

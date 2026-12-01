@@ -17,6 +17,7 @@ interface Script {
   pages: GithubItemUpsert[][];
   queries: string[];
   commenter: string | null;
+  closedBy: string | null;
   body: string;
   fail: unknown;
   ownerType: 'org' | 'user' | null;
@@ -61,6 +62,9 @@ function fakeClient(s: Script): GithubClient {
     async reviewsSince() {
       return [];
     },
+    async closedBy() {
+      return s.closedBy;
+    },
     async discussion() {
       throw new Error('the poller never fetches a discussion');
     },
@@ -79,6 +83,7 @@ beforeEach(() => {
     pages: [],
     queries: [],
     commenter: null,
+    closedBy: null,
     body: '',
     fail: null,
     ownerType: 'org',
@@ -92,6 +97,27 @@ beforeEach(() => {
 });
 
 describe('GitHub poller', () => {
+  it('files away a parked PR the owner merged themselves, and wakes one someone else closed', async () => {
+    script.pages = [[item(1), item(2)]];
+    await poller().pollNow();
+    repo.updateSettings({ github: { token: null, myAccounts: ['me'] } });
+    repo.snooze([prId(1), prId(2)], new Date(clock.now().getTime() + 7 * 86_400_000).toISOString(), 'waiting', {
+      bucket: 'waiting_on_them',
+      untilActivity: true,
+    });
+    clock.advance(30 * 60_000);
+    script.closedBy = 'Me';
+    script.pages = [[item(1, { sourceState: 'merged', updatedAt: T(25) })]];
+    await poller().pollNow();
+    expect(repo.getItem(prId(1))?.state).toBe('resolved');
+    expect(repo.getItem(prId(2))?.state).toBe('inbox');
+    script.closedBy = 'dave';
+    script.pages = [[item(2, { sourceState: 'closed', updatedAt: T(26) })]];
+    await poller().pollNow();
+    // Out of its snooze and showing in the inbox again.
+    expect(repo.listInbox({ view: 'inbox' }).items.map((i) => i.item.id)).toEqual([prId(2)]);
+  });
+
   it('searches the owner since the baseline, files arrivals, announces them, and schedules the next poll', async () => {
     script.pages = [[item(1), item(2, { kind: 'issue' })]];
     await poller().pollNow();

@@ -206,6 +206,21 @@ export function createGithubPoller(deps: GithubPollerDeps): GithubPoller & { tic
         }
       }
 
+      // Parked until someone else acts, and it has just been closed or merged: if I did that myself, it is not news.
+      // Not asked past the cap, and never holds the cursor: an unanswered one wakes, which loses nothing.
+      for (const u of ups) {
+        const m = meta.get(u.id);
+        if (!m?.snoozedUntilActivity || m.sourceState !== 'open' || u.sourceState === 'open') continue;
+        if (lookups >= maxLookups) break;
+        lookups++;
+        try {
+          const who = await client.closedBy(u.repo, u.number, token);
+          if (who) u.closedByMe = mine.has(who.toLowerCase());
+        } catch (e) {
+          log(`could not check who closed ${u.repo}#${u.number}`, e);
+        }
+      }
+
       // My own reply to something still waiting in the inbox. Last in line for the lookup budget, and never holds the
       // cursor: when it cannot be answered the item simply stays where it is, which loses nothing.
       for (const u of ups) {

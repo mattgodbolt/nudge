@@ -531,6 +531,12 @@ export function createFeedsRepo(deps: FeedsDeps) {
         // back. A comment from me does not count. Also drops the "no activity" mark from an item that already came back.
         const commented = grew && u.lastCommenterIsMe !== true;
         const theirs = commented || reviewed;
+        // Closed or merged by me while parked until activity: that is me finishing it, not something to come back to.
+        if (waiting && !theirs && wasOpen && u.sourceState !== 'open' && u.closedByMe === true) {
+          moveTo(existing, u.id, 'resolved', 'closed_by_me', null);
+          res.changed.push(u.id);
+          continue;
+        }
         if (waiting && (theirs || (wasOpen && u.sourceState !== 'open'))) {
           const closed = wasOpen && u.sourceState !== 'open';
           const trigger = closed ? u.sourceState : commented ? 'comment' : 'review';

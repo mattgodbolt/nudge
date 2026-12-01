@@ -156,6 +156,9 @@ export function createFakeGithubClient(
         const login = newest.get(githubItemId(repo.split('/')[0]!, repo.split('/')[1]!, number));
         return login ? { login, body: 'Thanks, done.' } : null;
       },
+      async closedBy() {
+        return null;
+      },
       async reviewsSince() {
         // Demo activity is conversation comments only (see comment()), which the count already reports.
         return [];
