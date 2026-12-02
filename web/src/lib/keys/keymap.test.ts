@@ -4,6 +4,7 @@ import { appBindings, inboxBindings } from './bindings';
 import type { InboxItem } from '../../../../shared/types';
 import { inbox } from '../stores/inbox.svelte';
 import { sync } from '../stores/sync.svelte';
+import { ui } from '../stores/ui.svelte';
 
 function key(k: string, init: KeyboardEventInit = {}, target?: HTMLElement) {
   const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
@@ -293,5 +294,35 @@ describe('YouTube-only keys on other kinds of item', () => {
       .run();
     expect(run).not.toHaveBeenCalled();
     run.mockRestore();
+  });
+});
+
+describe('j and k with a thread open', () => {
+  const item = (id: string, provider: string) =>
+    ({ item: { provider }, comment: { id }, video: { id: 'v' } }) as unknown as InboxItem;
+  const down = () => inboxBindings().find((b) => b.id === 'thread.down')!;
+  beforeEach(() => {
+    inbox.items = [item('a', 'youtube'), item('b', 'youtube'), item('todo:1', 'todo')];
+    inbox.selectedId = 'a';
+  });
+  afterEach(() => {
+    ui.threadScroller = null;
+    inbox.reset();
+  });
+
+  it('scroll a thread that has more to show, and move on when it has not', () => {
+    ui.threadScroller = () => true;
+    down().run();
+    expect(inbox.selectedId).toBe('a');
+    ui.threadScroller = () => false;
+    down().run();
+    expect(inbox.selectedId).toBe('b');
+  });
+
+  it('move on from a todo, which has nothing to scroll', () => {
+    inbox.selectedId = 'b';
+    ui.threadScroller = null;
+    down().run();
+    expect(inbox.selectedId).toBe('todo:1');
   });
 });

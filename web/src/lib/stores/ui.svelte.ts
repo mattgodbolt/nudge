@@ -16,7 +16,8 @@ class UiStore {
   composerFocusTick = $state(0);
   searchFocusTick = $state(0);
   addSourceFocusTick = $state(0);
-  threadScroll = $state({ delta: 0, tick: 0 });
+  /** The open thread's scroller (set by ThreadView): scrolls by a step and says whether it could. */
+  threadScroller: ((delta: number) => boolean) | null = null;
   /** Comment ids the open snooze menu will act on (null = closed). */
   snoozeFor = $state<string[] | null>(null);
   /** The GitHub item the mute menu is open for (null = closed). */
@@ -61,8 +62,9 @@ class UiStore {
     this.paletteOpen = false;
     this.muteFor = item.comment.id;
   }
-  scrollThread(delta: number) {
-    this.threadScroll = { delta, tick: this.threadScroll.tick + 1 };
+  /** Scroll the open thread one step; false when it cannot go that way (short, or already at that end). */
+  scrollThread(delta: number): boolean {
+    return this.threadScroller?.(delta) ?? false;
   }
 }
 

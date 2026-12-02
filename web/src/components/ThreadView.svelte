@@ -6,7 +6,7 @@
   import ThreadHeader from './ThreadHeader.svelte';
   import CommentCard from './CommentCard.svelte';
   import Composer from './Composer.svelte';
-  import { tick, untrack } from 'svelte';
+  import { tick } from 'svelte';
 
   let { item, now }: { item: InboxItem; now: number } = $props();
   // Read through a derived so the effects below follow the item, not the row object (a list refresh replaces it).
@@ -35,11 +35,21 @@
     });
   });
 
-  // j/k in thread scope scrolls.
+  // j/k in thread scope scroll the thread while there is more that way; at the end (or when it all fits) they move
+  // to the next or previous item, as in the list, rather than seeming stuck.
   $effect(() => {
-    const { delta, tick: t } = ui.threadScroll;
-    if (t === 0) return;
-    untrack(() => scroller?.scrollBy({ top: delta * 80, behavior: 'smooth' }));
+    const el = scroller;
+    if (!el) return;
+    const scrollBy = (delta: number): boolean => {
+      const room = delta > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop : el.scrollTop;
+      if (room <= 2) return false;
+      el.scrollBy({ top: delta * 80, behavior: 'smooth' });
+      return true;
+    };
+    ui.threadScroller = scrollBy;
+    return () => {
+      if (ui.threadScroller === scrollBy) ui.threadScroller = null;
+    };
   });
 </script>
 

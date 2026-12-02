@@ -371,7 +371,9 @@ export function inboxBindings(): Binding[] {
       group: 'Navigation',
       description: 'Scroll thread down',
       palette: false,
-      run: () => (inbox.selected?.item.provider === 'github' ? inbox.move(1) : ui.scrollThread(1)),
+      run: () => {
+        if (inbox.selected?.item.provider === 'github' || !ui.scrollThread(1)) inbox.move(1);
+      },
     },
     {
       id: 'thread.up',
@@ -381,7 +383,9 @@ export function inboxBindings(): Binding[] {
       group: 'Navigation',
       description: 'Scroll thread up',
       palette: false,
-      run: () => (inbox.selected?.item.provider === 'github' ? inbox.move(-1) : ui.scrollThread(-1)),
+      run: () => {
+        if (inbox.selected?.item.provider === 'github' || !ui.scrollThread(-1)) inbox.move(-1);
+      },
     },
     {
       id: 'thread.back',
