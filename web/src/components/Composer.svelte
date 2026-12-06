@@ -2,7 +2,7 @@
   import type { InboxItem } from '../../../shared/types';
   import { keymap } from '../lib/keys/keymap.svelte';
   import { usage, viaOfEvent } from '../lib/usage';
-  import { copyOnly, handoff, send } from '../lib/reply';
+  import { copyOnly, handoff, replyPrefill, send } from '../lib/reply';
   import { drafts } from '../lib/stores/drafts.svelte';
   import { inbox } from '../lib/stores/inbox.svelte';
   import { settings } from '../lib/stores/settings.svelte';
@@ -19,7 +19,7 @@
   const open = $derived(ui.composerOpen || body.trim().length > 0);
   let ta: HTMLTextAreaElement | undefined = $state();
 
-  const prefill = () => (item.comment.parentId ? `@${item.comment.authorName} ` : '');
+  const prefill = () => replyPrefill(item.comment.authorName, !!item.comment.parentId);
 
   // Restore any saved draft whenever the target comment changes; the composer starts closed.
   $effect(() => {

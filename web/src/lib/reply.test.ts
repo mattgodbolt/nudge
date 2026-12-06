@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Counts, InboxItem } from '../../../shared/types';
-import { handoff, send } from './reply';
+import { handoff, replyPrefill, send } from './reply';
 import { drafts } from './stores/drafts.svelte';
 import { inbox } from './stores/inbox.svelte';
 import { settings } from './stores/settings.svelte';
@@ -234,5 +234,16 @@ describe('reply (api mode)', () => {
     await flush();
     expect(calls('/reply')).toHaveLength(1);
     expect(open).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('replyPrefill', () => {
+  it('starts a reply to a reply with one @, whether or not the name already has it', () => {
+    expect(replyPrefill('@someone', true)).toBe('@someone ');
+    expect(replyPrefill('Some One', true)).toBe('@Some One ');
+  });
+
+  it('starts a reply to a top-level comment empty', () => {
+    expect(replyPrefill('@someone', false)).toBe('');
   });
 });

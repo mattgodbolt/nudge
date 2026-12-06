@@ -18,6 +18,12 @@ function copy(body: string): Promise<boolean> {
   }
 }
 
+/** What a reply to a reply starts with. YouTube names are handles that already begin with "@"; a display name does not. */
+export function replyPrefill(authorName: string, isReply: boolean): string {
+  if (!isReply) return '';
+  return `${authorName.startsWith('@') ? '' : '@'}${authorName} `;
+}
+
 export function copyOnly(body: string) {
   void copy(body).then((ok) =>
     toasts.push({ message: ok ? 'Copied to clipboard' : 'Could not copy', kind: ok ? 'info' : 'error' }),
