@@ -15,10 +15,13 @@ test.beforeEach(async ({ page }) => {
 test('composer posts as the connected channel; reply shows as own; z moves only the target back', async ({ page }) => {
   const before = await countOf(page);
   await page.keyboard.press('r');
-  await expect(page.getByTestId('composer-box')).toContainText('post as Demo Channel');
+  // The top demo comment is a reply to a reply, which YouTube only nests when typed in its own box: Ctrl+Enter
+  // would copy and open, so the direct post is the explicit button.
+  await expect(page.getByTestId('composer-why')).toBeVisible();
+  await expect(page.getByTestId('composer-send')).toHaveText(/Copy & open/);
   const text = `Posted from e2e ${Date.now()}`;
   await page.keyboard.type(text);
-  await page.keyboard.press('Control+Enter');
+  await page.getByTestId('composer-post-anyway').click();
 
   await expect(page.getByTestId('toast').filter({ hasText: 'Reply posted' })).toBeVisible();
   await expect(page.getByTestId('toast').filter({ hasText: 'Demo Channel' })).toBeVisible();
@@ -38,7 +41,7 @@ test('a failed post shows the error and keeps the draft', async ({ page }) => {
   await page.keyboard.press('r');
   await page.keyboard.press('Control+a'); // the composer may be pre-filled with an @mention or an earlier draft
   await page.keyboard.type('Please fail [[fail:quota]]');
-  await page.keyboard.press('Control+Enter');
+  await page.getByTestId('composer-post-anyway').click();
 
   await expect(page.getByTestId('toast').filter({ hasText: /quota/i }).first()).toBeVisible();
   await expect.poll(() => countOf(page)).toBe(before); // rolled back

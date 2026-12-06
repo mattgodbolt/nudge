@@ -103,7 +103,7 @@ function postFailure(item: InboxItem, body: string, e: unknown) {
       break;
     case 'rate_limited':
     case 'post_failed':
-      fail(message, { label: 'Retry', run: () => send(item, body) });
+      fail(message, { label: 'Retry', run: () => sendDirect(item, body) });
       break;
     case 'post_unconfirmed':
       fail(`${message} · check YouTube before retrying`, {
@@ -193,11 +193,26 @@ function post(item: InboxItem, body: string, text: string): void {
     });
 }
 
-export function send(item: InboxItem, body: string): void {
+/**
+ * True when posting through the API would lose who the reply is for. The API can only attach a reply to the
+ * top-level comment; YouTube's own reply box also records which reply it answers, and that is what nests it
+ * under that reply with a linked mention. So a reply to a reply goes by hand, in YouTube's own box.
+ */
+export function replyNeedsHandoff(item: InboxItem): boolean {
+  return settings.capabilities.postMode === 'api' && !!item.comment.parentId;
+}
+
+/** Post through the API even when YouTube would show the reply flat under the top-level comment. */
+export function sendDirect(item: InboxItem, body: string): void {
   const text = body.trim();
   if (!text) return;
   if (settings.capabilities.postMode === 'handoff') handoff(item, body);
   else post(item, body, text);
+}
+
+export function send(item: InboxItem, body: string): void {
+  if (replyNeedsHandoff(item)) handoff(item, body);
+  else sendDirect(item, body);
 }
 
 /** Remove an own reply that this app posted (costs 50 quota units). The caller has already confirmed. */

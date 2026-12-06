@@ -2,7 +2,7 @@
   import type { InboxItem } from '../../../shared/types';
   import { keymap } from '../lib/keys/keymap.svelte';
   import { usage, viaOfEvent } from '../lib/usage';
-  import { copyOnly, handoff, replyPrefill, send } from '../lib/reply';
+  import { copyOnly, handoff, replyNeedsHandoff, replyPrefill, send, sendDirect } from '../lib/reply';
   import { drafts } from '../lib/stores/drafts.svelte';
   import { inbox } from '../lib/stores/inbox.svelte';
   import { settings } from '../lib/stores/settings.svelte';
@@ -15,6 +15,7 @@
   const id = $derived(item.comment.id);
   const body = $derived(drafts.bodies[id] ?? '');
   const handoffMode = $derived(settings.capabilities.postMode === 'handoff');
+  const byHand = $derived(replyNeedsHandoff(item));
   const postAs = $derived(settings.capabilities.postAs?.title ?? null);
   const open = $derived(ui.composerOpen || body.trim().length > 0);
   let ta: HTMLTextAreaElement | undefined = $state();
@@ -69,6 +70,12 @@
   function doSend() {
     if (!canReply || !body.trim()) return;
     send(item, body);
+    ui.composerOpen = false;
+    ta?.blur();
+  }
+  function postAnyway() {
+    if (!canReply || !body.trim()) return;
+    sendDirect(item, body);
     ui.composerOpen = false;
     ta?.blur();
   }
@@ -142,9 +149,14 @@
       oninput={(e) => drafts.set(id, e.currentTarget.value)}
       {onfocus}
       {onblur}></textarea>
+    {#if byHand}
+      <div class="why meta muted" data-testid="composer-why">
+        YouTube only nests a reply to a reply when it is typed in YouTube's own box, so paste it there.
+      </div>
+    {/if}
     <div class="bar meta">
       <span class="hint muted">
-        {#if handoffMode}<Kbd keys="$mod+Enter" /> copy &amp; open on YouTube{:else}<Kbd keys="$mod+Enter" /> post{postAs
+        {#if handoffMode || byHand}<Kbd keys="$mod+Enter" /> copy &amp; open on YouTube{:else}<Kbd keys="$mod+Enter" /> post{postAs
             ? ` as ${postAs}`
             : ''}{/if}
         <span class="sep">·</span>
@@ -152,7 +164,20 @@
       </span>
       <span class="grow"></span>
       <span class="faint count" class:over={body.length > 10000}>{body.length}</span>
-      {#if !handoffMode}
+      {#if byHand}
+        <button
+          class="btn sm ghost"
+          type="button"
+          onclick={(e) => {
+            usage.binding('composer.send', viaOfEvent(e));
+            postAnyway();
+          }}
+          disabled={!body.trim()}
+          data-testid="composer-post-anyway"
+        >
+          Post from Nudge anyway
+        </button>
+      {:else if !handoffMode}
         <button
           class="btn sm ghost"
           type="button"
@@ -177,7 +202,7 @@
         disabled={!body.trim()}
         data-testid="composer-send"
       >
-        {handoffMode ? 'Copy & open' : 'Reply'}
+        {handoffMode || byHand ? 'Copy & open' : 'Reply'}
       </button>
     </div>
   {:else}
@@ -189,6 +214,9 @@
 </div>
 
 <style>
+  .why {
+    padding: var(--s1) 0;
+  }
   .composer {
     border-top: 1px solid var(--border);
     background: var(--bg-elev);

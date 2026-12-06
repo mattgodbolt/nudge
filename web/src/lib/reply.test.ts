@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Counts, InboxItem } from '../../../shared/types';
-import { handoff, replyPrefill, send } from './reply';
+import { handoff, replyNeedsHandoff, replyPrefill, send, sendDirect } from './reply';
 import { drafts } from './stores/drafts.svelte';
 import { inbox } from './stores/inbox.svelte';
 import { settings } from './stores/settings.svelte';
@@ -111,6 +111,25 @@ describe('reply (api mode)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('sends a reply to a reply by hand, since the API cannot nest it under the reply it answers', async () => {
+    const reply = item(1);
+    reply.comment.parentId = 'top';
+    expect(replyNeedsHandoff(reply)).toBe(true);
+    expect(replyNeedsHandoff(item(2))).toBe(false);
+    send(reply, 'hello');
+    await flush();
+    expect(calls('/reply')).toHaveLength(0);
+    expect(open).toHaveBeenCalledWith(reply.comment.permalink, '_blank');
+  });
+
+  it('still posts a reply to a reply through the API when asked to', async () => {
+    const reply = item(1);
+    reply.comment.parentId = 'top';
+    sendDirect(reply, 'hello');
+    await flush();
+    expect(calls('/reply')).toHaveLength(1);
   });
 
   it('shows a sticky posting toast, then a success toast with an Open action', async () => {
