@@ -200,6 +200,11 @@ export function createReplyPoster(deps: ReplyPosterDeps): ReplyPoster {
         viaChannelId: channelId,
         replyPostId: postId,
       });
+      try {
+        repo.usage.add({ 'reply.posted': 1 });
+      } catch {
+        /* a counter never fails a reply that is already live */
+      }
       return { mode: 'posted' as const, comment: repo.getComment(final.id)!, actionId: rec.actionId };
     } finally {
       inflight.delete(comment.id);

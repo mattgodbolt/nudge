@@ -18,6 +18,7 @@
   import Icon from './Icon.svelte';
   import TipLayer from './TipLayer.svelte';
   import Kbd from './Kbd.svelte';
+  import { usage, viaOfEvent } from '../lib/usage';
 
   let { children }: { children: Snippet } = $props();
   // On narrow screens the sidebar collapses to a top nav unless we're in a sub-pane.
@@ -67,7 +68,10 @@
     class="fab"
     data-testid="assistant-fab"
     aria-label="Tell Nudge"
-    onclick={() => assistant.show()}
+    onclick={(e) => {
+      usage.action('assistant_open', viaOfEvent(e));
+      assistant.show();
+    }}
   >
     <Icon name="mic" size={26} />
   </button>

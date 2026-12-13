@@ -5,6 +5,7 @@ import type { InboxItem } from '../../../../shared/types';
 import { inbox } from '../stores/inbox.svelte';
 import { sync } from '../stores/sync.svelte';
 import { ui } from '../stores/ui.svelte';
+import { usage } from '../usage';
 
 function key(k: string, init: KeyboardEventInit = {}, target?: HTMLElement) {
   const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
@@ -317,6 +318,16 @@ describe('j and k with a thread open', () => {
     ui.threadScroller = () => false;
     down().run();
     expect(inbox.selectedId).toBe('b');
+  });
+
+  it('counts moving on as navigation, but not scrolling', () => {
+    const count = vi.spyOn(usage, 'action').mockImplementation(() => {});
+    ui.threadScroller = () => true;
+    down().run();
+    expect(count).not.toHaveBeenCalled();
+    ui.threadScroller = () => false;
+    down().run();
+    expect(count).toHaveBeenCalledWith('nav', 'kbd');
   });
 
   it('move on from a todo, which has nothing to scroll', () => {

@@ -59,6 +59,7 @@ const CLIENT_PLAIN_KEYS = [
   'bulk.apply', // an action applied to more than one item at once
   'assistant.voice', // dictation started in "Tell Nudge"
   'push.open', // a push notification was tapped
+  'reply.handoff', // a reply was copied and opened on YouTube instead of posted from here
   // Sessions and devices
   'session.start',
   'session.active_minute',
@@ -77,6 +78,9 @@ export const SERVER_USAGE_KEYS = [
   'snooze_ai.call', // the small model calls around snoozing (bucketing a reason, drafting a nudge)
   'snooze_ai.fail',
   'github.sweep_missed', // updates only the daily re-read of the last week found
+  'reply.posted', // a reply the app posted to YouTube itself
+  'snooze.filed_away', // a parked GitHub item was filed away because I closed or merged it myself
+  'own_reply.cost_micros', // micro-dollars of the own-reply judge (its calls are own_reply.cleared + .kept)
   'own_reply.cleared', // a GitHub item cleared because my own comment answered it
   'own_reply.kept', // kept: the model read my comment as leaving something to do, or could not say
   'snooze_ai.cost_micros', // micro-dollars, for the usage page only (the cost cap reads server/db/spend.ts)
@@ -85,6 +89,8 @@ export const SERVER_USAGE_KEYS = [
 const actionKeys = (Object.keys(USAGE_ACTIONS) as UsageAction[]).flatMap((a) =>
   USAGE_ACTIONS[a].map((v) => `${a}.${v}`),
 );
+
+const actionKeySet: ReadonlySet<string> = new Set(actionKeys);
 
 /** Keys a browser may report. */
 export const CLIENT_USAGE_KEYS: readonly string[] = [...actionKeys, ...CLIENT_PLAIN_KEYS];
@@ -115,7 +121,10 @@ export function featureOf(key: string): string {
   const dot = key.lastIndexOf('.');
   if (dot < 0) return key;
   const head = key.slice(0, dot);
-  return head in USAGE_ACTIONS || RETIRED_ACTIONS.has(head) ? head : key;
+  // Only a key that is `<action>.<via>` belongs to its action: `snooze.preset` is a finer counter of its own, not
+  // another use of opening the snooze menu.
+  if (RETIRED_ACTIONS.has(head)) return head;
+  return head in USAGE_ACTIONS && actionKeySet.has(key) ? head : key;
 }
 
 /** All features, for the "never used" list. */

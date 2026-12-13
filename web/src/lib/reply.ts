@@ -6,6 +6,7 @@ import { drafts } from './stores/drafts.svelte';
 import { settings } from './stores/settings.svelte';
 import { thread } from './stores/thread.svelte';
 import { toasts } from './stores/toasts.svelte';
+import { usage } from './usage';
 
 function copy(body: string): Promise<boolean> {
   try {
@@ -43,6 +44,7 @@ export function handoff(item: InboxItem, body: string): void {
   const text = body.trim();
   if (!text) return;
   const url = item.comment.permalink;
+  usage.count('reply.handoff');
   const copied = copy(text);
   const win = window.open(url, '_blank');
   if (win) win.opener = null;

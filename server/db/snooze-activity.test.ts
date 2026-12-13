@@ -386,6 +386,7 @@ describe('waking on GitHub activity', () => {
       pr(2, { sourceState: 'merged', closedByMe: false }),
     ]);
     expect(res.woken).toEqual([prId(2)]);
+    expect(res.filedAway).toEqual([prId(1)]);
     expect(gh(1).comment.state).toBe('resolved');
     expect(gh(1).snoozedUntil).toBeNull();
     expect(gh(2).comment.state).toBe('inbox');

@@ -278,6 +278,8 @@ export interface UpsertGithubResult {
   reopened: string[];
   /** Items snoozed until activity that woke because of it (a comment from someone else, closed, merged). */
   woken: string[];
+  /** Parked items filed away because the owner closed or merged them themselves. */
+  filedAway: string[];
   changed: string[];
 }
 export interface NewSource {

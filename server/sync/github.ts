@@ -240,6 +240,7 @@ export function createGithubPoller(deps: GithubPollerDeps): GithubPoller & { tic
       }
 
       const result = repo.upsertGithubItems(feed.id, ups);
+      if (result.filedAway.length > 0) repo.usage.add({ 'snooze.filed_away': result.filedAway.length });
       // Truncated: continue from where the oldest-first results of the busiest kind ended (the other kind's items
       // are simply read again, harmlessly). Otherwise we are caught up.
       let cursor = truncated ? stoppedAt.reduce((m, t) => (t < m ? t : m)) : now.toISOString();

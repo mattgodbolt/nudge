@@ -206,7 +206,13 @@
       </button>
     </div>
   {:else}
-    <button class="closed" onclick={() => ui.openComposer()}>
+    <button
+      class="closed"
+      onclick={(e) => {
+        usage.binding('reply.open', viaOfEvent(e));
+        ui.openComposer();
+      }}
+    >
       <span class="muted">Reply…</span>
       <Kbd id="reply.open" />
     </button>

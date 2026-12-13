@@ -111,6 +111,7 @@ describe('GitHub poller', () => {
     await poller().pollNow();
     expect(repo.getItem(prId(1))?.state).toBe('resolved');
     expect(repo.getItem(prId(2))?.state).toBe('inbox');
+    expect(repo.usage.today('snooze.filed_away')).toBe(1);
     script.closedBy = 'dave';
     script.pages = [[item(2, { sourceState: 'closed', updatedAt: T(26) })]];
     await poller().pollNow();

@@ -367,7 +367,7 @@ export function createFeedsRepo(deps: FeedsDeps) {
           (r.kind === 'bots' && u.authorType === 'Bot') ||
           (r.kind === 'item' && r.value === u.id),
       );
-    const res: UpsertGithubResult = { added: [], reopened: [], woken: [], changed: [] };
+    const res: UpsertGithubResult = { added: [], reopened: [], woken: [], filedAway: [], changed: [] };
     const at = now();
     const get = db.prepare(
       'SELECT state, state_source, source_state, snoozed_until, snooze_until_activity, data, feed_id FROM items WHERE id = ?',
@@ -534,6 +534,7 @@ export function createFeedsRepo(deps: FeedsDeps) {
         // Closed or merged by me while parked until activity: that is me finishing it, not something to come back to.
         if (waiting && !theirs && wasOpen && u.sourceState !== 'open' && u.closedByMe === true) {
           moveTo(existing, u.id, 'resolved', 'closed_by_me', null);
+          res.filedAway.push(u.id);
           res.changed.push(u.id);
           continue;
         }

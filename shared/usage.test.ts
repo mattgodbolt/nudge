@@ -34,6 +34,10 @@ describe('the usage allow-list', () => {
     expect(featureOf('view.stats')).toBe('view.stats');
     expect(viaOf('done.touch')).toBe('touch');
     expect(viaOf('view.stats')).toBeNull();
+    // A finer counter that shares an action's name is its own feature, so it can show as unused.
+    expect(featureOf('snooze.preset')).toBe('snooze.preset');
+    expect(featureOf('snooze.kbd')).toBe('snooze');
+    expect(USAGE_FEATURES).toContain('snooze.bucket');
     expect(USAGE_FEATURES).toContain('done');
     expect(USAGE_FEATURES).not.toContain('done.kbd');
   });

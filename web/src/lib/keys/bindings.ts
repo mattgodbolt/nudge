@@ -8,6 +8,7 @@ import { sync } from '../stores/sync.svelte';
 import { theme } from '../stores/theme.svelte';
 import { toasts } from '../stores/toasts.svelte';
 import { ui } from '../stores/ui.svelte';
+import { usage } from '../usage';
 
 function open(url: string) {
   window.open(url, '_blank', 'noopener');
@@ -372,7 +373,11 @@ export function inboxBindings(): Binding[] {
       description: 'Scroll thread down',
       palette: false,
       run: () => {
-        if (inbox.selected?.item.provider === 'github' || !ui.scrollThread(1)) inbox.move(1);
+        if (inbox.selected?.item.provider === 'github' || !ui.scrollThread(1)) {
+          // Scrolling the thread is not navigation; moving on to the next item is.
+          usage.action('nav', 'kbd');
+          inbox.move(1);
+        }
       },
     },
     {
@@ -384,7 +389,10 @@ export function inboxBindings(): Binding[] {
       description: 'Scroll thread up',
       palette: false,
       run: () => {
-        if (inbox.selected?.item.provider === 'github' || !ui.scrollThread(-1)) inbox.move(-1);
+        if (inbox.selected?.item.provider === 'github' || !ui.scrollThread(-1)) {
+          usage.action('nav', 'kbd');
+          inbox.move(-1);
+        }
       },
     },
     {

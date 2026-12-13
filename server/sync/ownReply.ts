@@ -24,7 +24,7 @@ export function createOwnReplyJudge(deps: {
     try {
       repo.usage.add({
         [clear ? 'own_reply.cleared' : 'own_reply.kept']: 1,
-        ...(micros > 0 ? { 'snooze_ai.cost_micros': micros } : {}),
+        ...(micros > 0 ? { 'own_reply.cost_micros': micros } : {}),
       });
     } catch (e) {
       log('usage counter failed', e);
