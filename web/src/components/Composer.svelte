@@ -209,7 +209,9 @@
     <button
       class="closed"
       onclick={(e) => {
+        // Counted as a reply open like the toolbar button and `r`, and again on its own to tell the bar apart.
         usage.binding('reply.open', viaOfEvent(e));
+        usage.count('reply.bar');
         ui.openComposer();
       }}
     >

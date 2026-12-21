@@ -126,7 +126,7 @@ export class Usage {
     if (!key) return;
     this.count(key);
     const win = this.deps.win;
-    if (win) this.count(`on.${win.matchMedia?.('(max-width: 899px)').matches ? 'phone' : 'desktop'}.${action}`);
+    if (win) this.count(`on.${win.matchMedia?.('(pointer: coarse)').matches ? 'phone' : 'desktop'}.${action}`);
   }
 
   /** A keymap binding was run: the single place keyboard, button and palette use is counted. */

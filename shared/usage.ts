@@ -59,6 +59,7 @@ const CLIENT_PLAIN_KEYS = [
   'bulk.apply', // an action applied to more than one item at once
   'assistant.voice', // dictation started in "Tell Nudge"
   'push.open', // a push notification was tapped
+  'reply.bar', // the collapsed "Reply…" bar in a thread was tapped (the toolbar button and `r` count as reply.*)
   'reply.handoff', // a reply was copied and opened on YouTube instead of posted from here
   // Sessions and devices
   'session.start',
@@ -88,7 +89,7 @@ export const SERVER_USAGE_KEYS = [
 
 /**
  * Every action again, by the device it happened on (`on.phone.done`): the invoking way (`done.touch`) does not say,
- * since a button click is a button on either device. Phone means the narrow layout the app switches to.
+ * since a button click is a button on either device. Phone means the main input is touch (a phone or tablet), not a narrow desktop window.
  */
 const DEVICES = ['phone', 'desktop'] as const;
 export type UsageDevice = (typeof DEVICES)[number];
