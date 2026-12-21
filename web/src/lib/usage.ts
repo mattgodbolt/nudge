@@ -123,7 +123,10 @@ export class Usage {
   /** An action invoked a given way; combinations the allow-list does not know are ignored. */
   action(action: string, via: UsageVia): void {
     const key = actionKey(action, via);
-    if (key) this.count(key);
+    if (!key) return;
+    this.count(key);
+    const win = this.deps.win;
+    if (win) this.count(`on.${win.matchMedia?.('(max-width: 899px)').matches ? 'phone' : 'desktop'}.${action}`);
   }
 
   /** A keymap binding was run: the single place keyboard, button and palette use is counted. */

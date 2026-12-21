@@ -66,8 +66,23 @@ describe('Usage', () => {
     now += 60_000;
     await vi.advanceTimersByTimeAsync(60_000);
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith({ 'done.kbd': 2, 'snooze.btn': 1, 'view.stats': 1 });
+    expect(send).toHaveBeenCalledWith({
+      'done.kbd': 2,
+      'snooze.btn': 1,
+      'view.stats': 1,
+      'on.desktop.done': 2,
+      'on.desktop.snooze': 1,
+    });
     expect(u.pending).toEqual({});
+  });
+
+  it('says which device an action happened on', () => {
+    u.start({ demo: false });
+    const phone = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    u.action('replied', 'touch');
+    phone.mockRestore();
+    expect(u.pending['on.phone.replied']).toBe(1);
+    expect(u.pending['on.desktop.replied']).toBeUndefined();
   });
 
   it('sends the first batch promptly, then at most once a minute', async () => {

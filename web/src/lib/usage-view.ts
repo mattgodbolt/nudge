@@ -1,7 +1,7 @@
 import { USAGE_ACTIONS, featureOf, viaOf, type UsageDTO, type UsageVia } from '../../../shared/usage';
 
 /** Keys that describe the session or device rather than something the owner chose to do. */
-const BOOKKEEPING = /^(session|app|device)\./;
+const BOOKKEEPING = /^(session|app|device|on)\./;
 /** The server's own assistant counters: shown in the assistant block, not ranked as features. */
 const ASSISTANT_SERVER = /^assistant\.(call|tool_call|fail|cost_micros)$/;
 

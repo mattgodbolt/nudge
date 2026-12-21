@@ -86,6 +86,16 @@ export const SERVER_USAGE_KEYS = [
   'snooze_ai.cost_micros', // micro-dollars, for the usage page only (the cost cap reads server/db/spend.ts)
 ] as const;
 
+/**
+ * Every action again, by the device it happened on (`on.phone.done`): the invoking way (`done.touch`) does not say,
+ * since a button click is a button on either device. Phone means the narrow layout the app switches to.
+ */
+const DEVICES = ['phone', 'desktop'] as const;
+export type UsageDevice = (typeof DEVICES)[number];
+const deviceActionKeys = DEVICES.flatMap((d) =>
+  (Object.keys(USAGE_ACTIONS) as UsageAction[]).map((a) => `on.${d}.${a}`),
+);
+
 const actionKeys = (Object.keys(USAGE_ACTIONS) as UsageAction[]).flatMap((a) =>
   USAGE_ACTIONS[a].map((v) => `${a}.${v}`),
 );
@@ -93,7 +103,7 @@ const actionKeys = (Object.keys(USAGE_ACTIONS) as UsageAction[]).flatMap((a) =>
 const actionKeySet: ReadonlySet<string> = new Set(actionKeys);
 
 /** Keys a browser may report. */
-export const CLIENT_USAGE_KEYS: readonly string[] = [...actionKeys, ...CLIENT_PLAIN_KEYS];
+export const CLIENT_USAGE_KEYS: readonly string[] = [...actionKeys, ...deviceActionKeys, ...CLIENT_PLAIN_KEYS];
 /** Every key that can exist in usage_daily. */
 export const USAGE_KEYS: readonly string[] = [...CLIENT_USAGE_KEYS, ...SERVER_USAGE_KEYS];
 
@@ -121,6 +131,7 @@ export function featureOf(key: string): string {
   const dot = key.lastIndexOf('.');
   if (dot < 0) return key;
   const head = key.slice(0, dot);
+  if (head === 'on.phone' || head === 'on.desktop') return head;
   // Only a key that is `<action>.<via>` belongs to its action: `snooze.preset` is a finer counter of its own, not
   // another use of opening the snooze menu.
   if (RETIRED_ACTIONS.has(head)) return head;
@@ -139,7 +150,7 @@ export function viaOf(key: string): UsageVia | null {
 /** Largest increment accepted for one key in one request: a day of heavy use is well under it. */
 export const MAX_COUNT_PER_KEY = 5000;
 /** Most keys one request may carry. */
-export const MAX_KEYS_PER_REQUEST = 100;
+export const MAX_KEYS_PER_REQUEST = 200;
 
 export interface SanitizedCounts {
   accepted: Record<string, number>;
