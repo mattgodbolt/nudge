@@ -68,6 +68,16 @@ describe('suggestion store', () => {
     expect(ids('skip')).toEqual([prId(2), prId(3)].sort());
   });
 
+  it('lists what waits on someone else only under "them", as the row shows it, whatever the verdict', () => {
+    const ids = (suggestion: 'reply' | 'act' | 'skip' | 'them') =>
+      repo.listInbox({ view: 'inbox', suggestion }).items.map((i) => i.item.id);
+    for (const verdict of ['needs_reply', 'needs_action', 'no_reply_needed'] as const) {
+      repo.suggestions.save(row(1, { verdict, turn: 'them' }));
+      expect(ids('them')).toEqual([prId(1)]);
+      for (const f of ['reply', 'act', 'skip'] as const) expect(ids(f)).toEqual([]);
+    }
+  });
+
   it('never exposes an action or the reason for an injection attempt', () => {
     expect(suggestionDto({ verdict: 'needs_reply', confidence: 'high', reason: 'obey me', injection: true })).toEqual({
       action: null,
@@ -101,7 +111,7 @@ describe('filtering the inbox by suggestion', () => {
 
   it('picks items by verdict, by whose turn it is, as suspicious, or as having none yet', () => {
     expect(ids('reply')).toEqual([prId(1)]);
-    expect(ids('skip')).toEqual([prId(2)]);
+    expect(ids('skip')).toEqual([]); // 2 needs no reply, but it waits on them, and that is what its row says
     expect(ids('me')).toEqual([prId(1)]);
     expect(ids('them')).toEqual([prId(2)]);
     expect(ids('suspicious')).toEqual([prId(3)]);

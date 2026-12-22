@@ -223,10 +223,13 @@ export function createInbox(deps: InboxDeps): InboxStore {
       const sg = (cond: string) =>
         `EXISTS (SELECT 1 FROM suggestions sx WHERE sx.item_id = i.id AND sx.injection_attempt = 0 AND ${cond})`;
       const bySuggestion: Record<string, string> = {
-        reply: sg("sx.verdict = 'needs_reply'"),
+        // Waiting on them leads the row whatever the verdict (turnLead, suggestedButton), so it is only under 'them'.
+        reply: sg("sx.verdict = 'needs_reply' AND sx.turn IS NOT 'them'"),
         // As actionOf: "no reply needed" with something for the owner to do is an "act".
-        act: sg("(sx.verdict = 'needs_action' OR (sx.verdict = 'no_reply_needed' AND sx.turn IS 'me'))"),
-        skip: sg("sx.verdict = 'no_reply_needed' AND sx.turn IS NOT 'me'"),
+        act: sg(
+          "((sx.verdict = 'needs_action' AND sx.turn IS NOT 'them') OR (sx.verdict = 'no_reply_needed' AND sx.turn IS 'me'))",
+        ),
+        skip: sg("sx.verdict = 'no_reply_needed' AND (sx.turn IS NULL OR sx.turn = 'nobody')"),
         spam: sg("sx.verdict = 'spam'"),
         me: sg("sx.turn = 'me'"),
         them: sg("sx.turn = 'them'"),
